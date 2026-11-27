@@ -1,11 +1,13 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { Home, LineChart, LogOut, Moon, Sun, Languages, Wallet } from 'lucide-react'
+import { CloudOff, Home, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
 import { LocaleContext, useT } from '../lib/i18n/index.ts'
 import type { Me } from '../lib/api.ts'
 import { useSessionActions } from './session.ts'
+import { QuickAdd } from '../features/quick-add/QuickAdd.tsx'
+import { useBackgroundSync } from '../features/quick-add/sync.ts'
 import s from './Shell.module.css'
 
 function useTheme() {
@@ -30,6 +32,27 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const { locale, setLocale } = useContext(LocaleContext)
   const { logout } = useSessionActions()
   const [theme, setTheme] = useTheme()
+  const [adding, setAdding] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const waiting = useBackgroundSync()
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) {
+        e.preventDefault()
+        setAdding(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), 2600)
+    return () => clearTimeout(id)
+  }, [toast])
 
   const tabs = [
     { to: '/home', label: t('nav.home'), icon: Home, soon: true },
@@ -59,6 +82,18 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               ),
             )}
           </nav>
+          <div className={s.right}>
+          {waiting ? (
+            <span className={s.pending} title={t('quick.pending', { n: waiting })}>
+              <CloudOff size={14} />
+              <span className="num">{waiting}</span>
+            </span>
+          ) : null}
+          <button type="button" className={s.add} onClick={() => setAdding(true)}>
+            <Plus size={15} />
+            <span>{t('quick.title')}</span>
+            <kbd>N</kbd>
+          </button>
           <Menu.Root>
             <Menu.Trigger className={s.me} aria-label={me.user.name}>
               <Avatar name={me.user.name} color={me.user.color} />
@@ -86,10 +121,27 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               </Menu.Content>
             </Menu.Portal>
           </Menu.Root>
+          </div>
         </div>
       </header>
 
       <main className={s.main}>{children}</main>
+
+      <button type="button" className={s.fab} aria-label={t('quick.title')} onClick={() => setAdding(true)}>
+        <Plus size={24} strokeWidth={2.2} />
+      </button>
+
+      <QuickAdd
+        open={adding}
+        onOpenChange={setAdding}
+        onSaved={(where) => setToast(t(where === 'sent' ? 'quick.saved' : 'quick.savedOffline'))}
+      />
+
+      {toast ? (
+        <div className={s.toast} role="status">
+          {toast}
+        </div>
+      ) : null}
 
       <nav className={s.bottom} aria-label="Sezioni">
         {tabs.map((tab) => {

@@ -16,7 +16,7 @@
   max-height: calc(100dvh - 48px);
   overflow: auto;
   transform: translate(-50%, -50%);
-  background: var(--glass);
+  background: var(--glass-strong);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   border: 1px solid var(--border-strong);

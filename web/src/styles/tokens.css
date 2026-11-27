@@ -7,6 +7,7 @@
   --bg-hover: #1b1c22;
   --bg-inset: #08090b;
   --glass: rgb(17 18 22 / 0.72);
+  --glass-strong: rgb(17 18 22 / 0.94);
   --border: rgb(255 255 255 / 0.06);
   --border-strong: rgb(255 255 255 / 0.11);
 
@@ -68,6 +69,7 @@
   --bg-hover: #efefec;
   --bg-inset: #ececea;
   --glass: rgb(255 255 255 / 0.75);
+  --glass-strong: rgb(255 255 255 / 0.95);
   --border: rgb(10 12 16 / 0.08);
   --border-strong: rgb(10 12 16 / 0.14);
   --text: #15161a;
