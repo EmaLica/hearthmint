@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
-import type { DatabaseSync } from 'node:sqlite'
+import type { DB } from './db/index.ts'
 
-export type DB = DatabaseSync
 
 export type AppDeps = {
   db: DB
