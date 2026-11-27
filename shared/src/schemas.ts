@@ -1,0 +1,45 @@
+import { z } from 'zod'
+
+export const transactionKinds = ['expense', 'income', 'transfer'] as const
+export const accountKinds = ['cash', 'checking', 'savings', 'investment', 'other'] as const
+
+export type TransactionKind = (typeof transactionKinds)[number]
+export type AccountKind = (typeof accountKinds)[number]
+
+const cents = z.number().int().positive().max(1_000_000_000_00)
+const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+
+export const transactionInput = z
+  .object({
+    id: z.uuid(),
+    kind: z.enum(transactionKinds),
+    amount: cents,
+    accountId: z.number().int().positive(),
+    transferAccountId: z.number().int().positive().optional(),
+    categoryId: z.number().int().positive().optional(),
+    date: isoDate,
+    note: z.string().trim().max(500).optional(),
+    forFamily: z.boolean().optional(),
+  })
+  .refine((t) => t.kind !== 'transfer' || (t.transferAccountId && t.transferAccountId !== t.accountId), {
+    message: 'transfer needs a different destination account',
+    path: ['transferAccountId'],
+  })
+
+export const accountInput = z.object({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(accountKinds),
+  openingBalance: z.number().int().default(0),
+  ownerIds: z.array(z.number().int().positive()).max(20).optional(),
+})
+
+export const categoryInput = z.object({
+  name: z.string().trim().min(1).max(40),
+  kind: z.enum(['expense', 'income']),
+  icon: z.string().max(32).optional(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+})
+
+export type TransactionInput = z.infer<typeof transactionInput>
+export type AccountInput = z.infer<typeof accountInput>
+export type CategoryInput = z.infer<typeof categoryInput>
