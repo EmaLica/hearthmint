@@ -5,6 +5,7 @@ import { authRoutes } from './auth/routes.ts'
 import { inviteRoutes, memberRoutes } from './auth/invites.ts'
 import { setupRoutes } from './setup.ts'
 import { categoryRoutes } from './categories/routes.ts'
+import { accountRoutes } from './accounts/routes.ts'
 
 export type AppDeps = {
   db: DB
@@ -21,6 +22,7 @@ export function createApp({ db }: AppDeps) {
   app.route('/api/invites', inviteRoutes(db))
   app.route('/api/members', memberRoutes(db))
   app.route('/api/categories', categoryRoutes(db))
+  app.route('/api/accounts', accountRoutes(db))
 
   return app
 }
