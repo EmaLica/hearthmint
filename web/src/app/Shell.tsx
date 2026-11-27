@@ -53,7 +53,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                   <em>{t('common.soon')}</em>
                 </span>
               ) : (
-                <NavLink key={tab.to} to={tab.to} end className={({ isActive }) => (isActive ? `${s.tab} ${s.active}` : s.tab)}>
+                <NavLink key={tab.to} to={tab.to} className={({ isActive }) => (isActive ? `${s.tab} ${s.active}` : s.tab)}>
                   {tab.label}
                 </NavLink>
               ),
@@ -100,7 +100,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               <span>{tab.label}</span>
             </span>
           ) : (
-            <NavLink key={tab.to} to={tab.to} end className={({ isActive }) => (isActive ? `${s.bottomTab} ${s.active}` : s.bottomTab)}>
+            <NavLink key={tab.to} to={tab.to} className={({ isActive }) => (isActive ? `${s.bottomTab} ${s.active}` : s.bottomTab)}>
               <Icon size={20} strokeWidth={1.75} />
               <span>{tab.label}</span>
             </NavLink>

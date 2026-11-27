@@ -4,6 +4,8 @@ import { Login } from '../features/auth/Login.tsx'
 import { Invite } from '../features/auth/Invite.tsx'
 import { Recover } from '../features/auth/Recover.tsx'
 import { Dashboard } from '../features/dashboard/Dashboard.tsx'
+import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
+import { TransactionsPage } from '../features/transactions/TransactionsPage.tsx'
 import { useT } from '../lib/i18n/index.ts'
 import { useMe, useSessionActions, useSetupStatus } from './session.ts'
 import { Shell } from './Shell.tsx'
@@ -42,6 +44,8 @@ export function AppRoutes() {
     <Shell me={me.data}>
       <Routes>
         <Route path="/" element={<Dashboard me={me.data} />} />
+        <Route path="/accounts" element={<AccountsPage me={me.data} />} />
+        <Route path="/transactions" element={<TransactionsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>
