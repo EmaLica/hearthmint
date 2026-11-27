@@ -86,3 +86,16 @@
   --shadow-pop: 0 24px 48px -16px rgb(10 12 16 / 0.18);
   color-scheme: light;
 }
+
+:root {
+  --chart-in: #3fae86;
+  --chart-out: #d9675a;
+  --chart-line: var(--accent);
+  --grid: rgb(255 255 255 / 0.05);
+}
+
+[data-theme='light'] {
+  --chart-in: #1f9e74;
+  --chart-out: #cf4a3c;
+  --grid: rgb(10 12 16 / 0.06);
+}

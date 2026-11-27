@@ -13,6 +13,7 @@ export const it = {
   'common.error': 'Qualcosa è andato storto. Riprova.',
 
   'nav.home': 'Casa',
+  'nav.overview': 'Panoramica',
   'nav.personal': 'Personale',
   'nav.invest': 'Investimenti',
   'nav.logout': 'Esci',

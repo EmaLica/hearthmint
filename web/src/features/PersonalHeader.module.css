@@ -1,0 +1,70 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.links {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.link {
+  position: relative;
+  padding: var(--space-1) 0;
+  font-weight: 550;
+  color: var(--text-faint);
+  transition: color var(--dur-fast) ease;
+}
+
+.link:hover {
+  color: var(--text-muted);
+}
+
+.active {
+  color: var(--text);
+}
+
+.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 500;
+  font-size: var(--text-sm);
+}
+
+.month span {
+  min-width: 120px;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.month button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-muted);
+}
+
+.month button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

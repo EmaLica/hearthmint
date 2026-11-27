@@ -14,6 +14,7 @@ export const en: Dict = {
   'common.loading': 'Loading…',
   'common.error': 'Something went wrong. Try again.',
   'nav.home': 'Home',
+  'nav.overview': 'Overview',
   'nav.personal': 'Personal',
   'nav.invest': 'Investing',
   'nav.logout': 'Log out',
