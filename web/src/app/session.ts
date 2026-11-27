@@ -1,0 +1,41 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, ApiError, type Me } from '../lib/api.ts'
+
+export function useSetupStatus() {
+  return useQuery({
+    queryKey: ['setup'],
+    queryFn: () => api<{ needsSetup: boolean }>('/api/setup/status'),
+    staleTime: Infinity,
+  })
+}
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      try {
+        return await api<Me>('/api/auth/me')
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return null
+        throw err
+      }
+    },
+    staleTime: 60_000,
+  })
+}
+
+export function useSessionActions() {
+  const qc = useQueryClient()
+  return {
+    refresh: async () => {
+      qc.setQueryData(['setup'], { needsSetup: false })
+      await qc.invalidateQueries({ queryKey: ['me'] })
+    },
+    logout: async () => {
+      await api('/api/auth/logout', { method: 'POST' }).catch(() => {})
+      if ('caches' in window) await caches.delete('api').catch(() => {})
+      qc.clear()
+      location.assign('/login')
+    },
+  }
+}

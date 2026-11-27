@@ -11,11 +11,12 @@ const dataDir = process.env.HM_DATA_DIR ?? './data'
 
 mkdirSync(dataDir, { recursive: true })
 const db = openDb(join(dataDir, 'hearthmint.db'))
-const app = createApp({ db })
+const staticDir = process.env.HM_STATIC_DIR
+const app = createApp({ db, staticDir })
 
 const setupToken = prepareSetup(db)
 if (setupToken) {
-  console.log(`\nFirst run: open the app and use this setup token\n\n    ${setupToken}\n`)
+  console.log(`\nFirst run. Setup token:\n\n    ${setupToken}\n\nor open /?setup=${setupToken}\n`)
 }
 
 serve({ fetch: app.fetch, port, hostname }, (info) => {

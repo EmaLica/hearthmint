@@ -1,0 +1,78 @@
+.page {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: start center;
+  padding: max(8vh, var(--space-8)) var(--space-4) var(--space-10);
+  overflow: hidden;
+}
+
+.glow {
+  position: absolute;
+  inset: -30% -10% auto;
+  height: 70vh;
+  background:
+    radial-gradient(40% 50% at 30% 40%, rgb(127 224 189 / 0.08), transparent 70%),
+    radial-gradient(35% 45% at 72% 35%, rgb(234 176 108 / 0.06), transparent 70%);
+  pointer-events: none;
+}
+
+.main {
+  position: relative;
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.progress {
+  display: flex;
+  gap: 6px;
+}
+
+.progress span {
+  height: 3px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--border-strong);
+  transition: background var(--dur) ease;
+}
+
+.progress .done {
+  background: var(--accent);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  animation: enter 280ms var(--ease-out);
+}
+
+.panel h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.panel > p {
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

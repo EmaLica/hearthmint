@@ -1,4 +1,7 @@
 import { Hono } from 'hono'
+import { serveStatic } from '@hono/node-server/serve-static'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { DB } from './db/index.ts'
 import { sameOrigin } from './auth/middleware.ts'
 import { authRoutes } from './auth/routes.ts'
@@ -12,9 +15,10 @@ import { summaryRoutes } from './summary/routes.ts'
 export type AppDeps = {
   db: DB
   now?: () => Date
+  staticDir?: string
 }
 
-export function createApp({ db }: AppDeps) {
+export function createApp({ db, staticDir }: AppDeps) {
   const app = new Hono()
 
   app.use('/api/*', sameOrigin)
@@ -27,6 +31,19 @@ export function createApp({ db }: AppDeps) {
   app.route('/api/accounts', accountRoutes(db))
   app.route('/api/transactions', transactionRoutes(db))
   app.route('/api/summary', summaryRoutes(db))
+  app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
+
+  if (staticDir) {
+    const index = readFileSync(join(staticDir, 'index.html'), 'utf8')
+    app.use('/*', async (c, next) => {
+      await next()
+      c.header('X-Content-Type-Options', 'nosniff')
+      c.header('Referrer-Policy', 'same-origin')
+      c.header('X-Frame-Options', 'DENY')
+    })
+    app.use('/*', serveStatic({ root: staticDir }))
+    app.get('*', (c) => c.html(index))
+  }
 
   return app
 }

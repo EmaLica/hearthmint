@@ -1,0 +1,49 @@
+import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { Onboarding } from '../features/onboarding/Onboarding.tsx'
+import { Login } from '../features/auth/Login.tsx'
+import { Invite } from '../features/auth/Invite.tsx'
+import { Recover } from '../features/auth/Recover.tsx'
+import { Dashboard } from '../features/dashboard/Dashboard.tsx'
+import { useT } from '../lib/i18n/index.ts'
+import { useMe, useSessionActions, useSetupStatus } from './session.ts'
+import { Shell } from './Shell.tsx'
+
+function Splash() {
+  return <div style={{ minHeight: '100dvh' }} />
+}
+
+export function AppRoutes() {
+  const t = useT()
+  const setup = useSetupStatus()
+  const me = useMe()
+  const { refresh } = useSessionActions()
+  const navigate = useNavigate()
+
+  const enter = async () => {
+    await refresh()
+    navigate('/', { replace: true })
+  }
+
+  if (setup.isLoading || me.isLoading) return <Splash />
+  if (setup.isError) return <p style={{ padding: 32 }}>{t('common.error')}</p>
+  if (setup.data?.needsSetup) return <Onboarding onDone={enter} />
+
+  if (!me.data) {
+    return (
+      <Routes>
+        <Route path="/invite/:token" element={<Invite onDone={enter} />} />
+        <Route path="/recover" element={<Recover onDone={enter} />} />
+        <Route path="*" element={<Login onDone={enter} />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <Shell me={me.data}>
+      <Routes>
+        <Route path="/" element={<Dashboard me={me.data} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Shell>
+  )
+}

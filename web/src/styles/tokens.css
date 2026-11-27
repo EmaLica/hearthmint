@@ -1,0 +1,88 @@
+:root {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --bg: #0b0c0f;
+  --bg-raised: #111216;
+  --bg-elevated: #16171c;
+  --bg-hover: #1b1c22;
+  --bg-inset: #08090b;
+  --glass: rgb(17 18 22 / 0.72);
+  --border: rgb(255 255 255 / 0.06);
+  --border-strong: rgb(255 255 255 / 0.11);
+
+  --text: #ededf0;
+  --text-muted: #9a9ca6;
+  --text-faint: #686a74;
+
+  --accent: #7fe0bd;
+  --accent-strong: #5fd1a9;
+  --accent-soft: rgb(127 224 189 / 0.12);
+  --on-accent: #06281c;
+
+  --ember: #eab06c;
+  --ember-soft: rgb(234 176 108 / 0.12);
+
+  --positive: #7fe0bd;
+  --negative: #f2877a;
+  --negative-soft: rgb(242 135 122 / 0.12);
+
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgb(127 224 189 / 0.55);
+  --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 24px 48px -12px rgb(0 0 0 / 0.6);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;
+  --text-4xl: 52px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+
+  --nav-h: 56px;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f6f6f4;
+  --bg-raised: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-hover: #efefec;
+  --bg-inset: #ececea;
+  --glass: rgb(255 255 255 / 0.75);
+  --border: rgb(10 12 16 / 0.08);
+  --border-strong: rgb(10 12 16 / 0.14);
+  --text: #15161a;
+  --text-muted: #5d606b;
+  --text-faint: #8b8e98;
+  --accent: #1f9e74;
+  --accent-strong: #178562;
+  --accent-soft: rgb(31 158 116 / 0.1);
+  --on-accent: #ffffff;
+  --ember: #b9772c;
+  --ember-soft: rgb(185 119 44 / 0.1);
+  --positive: #1f9e74;
+  --negative: #cf4a3c;
+  --negative-soft: rgb(207 74 60 / 0.1);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px rgb(31 158 116 / 0.5);
+  --shadow-pop: 0 24px 48px -16px rgb(10 12 16 / 0.18);
+  color-scheme: light;
+}
