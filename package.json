@@ -15,7 +15,8 @@
     "build": "npm run build -w shared && npm run build -w web && npm run build -w server",
     "start": "npm run start -w server",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "seed:demo": "HM_DATA_DIR=./data-demo npm exec -w server tsx src/scripts/seed-demo.ts"
   },
   "devDependencies": {
     "prettier": "^3.10.1",
