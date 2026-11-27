@@ -1,0 +1,73 @@
+import { Hono } from 'hono'
+import { z } from 'zod'
+import type { DB } from '../db/index.ts'
+import { burnTime, hashPassword, hashRecoveryCode, recoveryCode, verifyPassword } from './crypto.ts'
+import { requireUser, type AppEnv } from './middleware.ts'
+import { RateLimiter } from './rate-limit.ts'
+import { endSession, revokeAllSessions, startSession } from './sessions.ts'
+import { getUser, password, username } from '../users.ts'
+
+const loginBody = z.object({ username, password: z.string().min(1).max(200) })
+const recoverBody = z.object({ username, recoveryCode: z.string().min(16).max(40), newPassword: password })
+
+export function authRoutes(db: DB, limiter = new RateLimiter(5, 60_000)) {
+  const app = new Hono<AppEnv>()
+
+  app.post('/login', async (c) => {
+    const parsed = loginBody.safeParse(await c.req.json().catch(() => null))
+    if (!parsed.success) return c.json({ error: 'invalid_credentials' }, 401)
+    const { username, password } = parsed.data
+    const key = `login:${username}`
+    if (limiter.blocked(key)) return c.json({ error: 'too_many_attempts' }, 429)
+
+    const row = db.prepare('SELECT id, password_hash FROM users WHERE username = ?').get(username) as
+      | { id: number; password_hash: string }
+      | undefined
+    const ok = row ? await verifyPassword(password, row.password_hash) : (await burnTime(password), false)
+    if (!row || !ok) {
+      limiter.fail(key)
+      return c.json({ error: 'invalid_credentials' }, 401)
+    }
+    limiter.reset(key)
+    startSession(c, db, row.id)
+    return c.json({ user: getUser(db, row.id) })
+  })
+
+  app.post('/recover', async (c) => {
+    const parsed = recoverBody.safeParse(await c.req.json().catch(() => null))
+    if (!parsed.success) return c.json({ error: 'invalid' }, 400)
+    const { username, recoveryCode: code, newPassword } = parsed.data
+    const key = `recover:${username}`
+    if (limiter.blocked(key)) return c.json({ error: 'too_many_attempts' }, 429)
+
+    const row = db.prepare('SELECT id, recovery_hash FROM users WHERE username = ?').get(username) as
+      | { id: number; recovery_hash: string | null }
+      | undefined
+    if (!row || row.recovery_hash !== hashRecoveryCode(code)) {
+      limiter.fail(key)
+      return c.json({ error: 'invalid_code' }, 401)
+    }
+    const next = recoveryCode()
+    db.prepare('UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ?').run(
+      await hashPassword(newPassword),
+      hashRecoveryCode(next),
+      row.id,
+    )
+    revokeAllSessions(db, row.id)
+    limiter.reset(key)
+    startSession(c, db, row.id)
+    return c.json({ user: getUser(db, row.id), recoveryCode: next })
+  })
+
+  app.post('/logout', requireUser(db), (c) => {
+    endSession(c, db)
+    return c.json({ ok: true })
+  })
+
+  app.get('/me', requireUser(db), (c) => {
+    const household = db.prepare('SELECT name, currency, locale FROM household WHERE id = 1').get()
+    return c.json({ user: c.get('user'), household })
+  })
+
+  return app
+}
