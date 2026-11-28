@@ -1,3 +1,69 @@
 # Hearthmint
 
-Self-hosted money manager for families.
+A money manager for families that runs on a small computer in your house.
+
+Everyone gets their own private space for expenses, income and savings, and the family gets a shared one. Nothing leaves your home network unless you decide to expose it, and nothing goes to a third party.
+
+I built it for my own family: four people, several bank accounts, no idea where the money was going. My parents save every month but never invest. My brother and I just ask when we need something. Hearthmint is my attempt to fix that without turning anyone into an accountant.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+<p>
+  <img src="docs/screenshots/mobile.png" width="260" alt="Dashboard on a phone" />
+  &nbsp;
+  <img src="docs/screenshots/quick-add.png" width="260" alt="Adding an expense" />
+</p>
+
+## What it does
+
+- **Private by default.** Each member has their own accounts and transactions. Other people in the family can't see them, the admin included.
+- **Shared accounts.** An account can have more than one owner, for example a joint savings account for two parents.
+- **Fast to use.** Logging an expense takes three taps: amount, category, save. Your most used categories come first.
+- **Works offline.** Add an expense at the supermarket with no signal. It's saved on the phone and synced when you're back online.
+- **Installable.** Add it to your home screen and it behaves like an app (PWA).
+- **Clear numbers.** Net worth over time, income vs spending, where the money goes each month.
+- **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
+- **Italian and English.**
+
+Coming next: the family space (house expenses, shared goals, money requests, a calendar for car tax, insurance and other deadlines), recurring transactions and budgets, a savings section that shows what idle money loses to inflation and what a simple monthly ETF plan would have done, and a market watchlist with news from free public sources.
+
+## Running it locally
+
+You need Node 22.13 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+The API starts on `127.0.0.1:8790` and the app on `http://127.0.0.1:5173`. On the first run the server prints a setup link in the terminal: open it and create your family.
+
+To try it with fake data instead:
+
+```sh
+npm run seed:demo
+HM_DATA_DIR=./data-demo npm run dev -w server
+```
+
+Then log in as `marco`, `giulia`, `luca` or `sara` with password `demo-password`.
+
+A proper self-hosting guide (Raspberry Pi, Orange Pi, any mini PC, Docker) is on the way.
+
+## Privacy and security
+
+- Your data lives in one SQLite file on your machine. Back it up by copying it.
+- Passwords are hashed with scrypt. Sessions are server-side and revocable, with `HttpOnly` / `SameSite=Strict` cookies.
+- Login and recovery attempts are rate limited.
+- On first run, the setup can only be completed with a one-time code printed in the server logs, so nobody else can claim your instance if it's reachable from outside.
+- No accounts with banks, no IBANs, no tracking, no third-party scripts.
+- Whoever has root access to the server can read the database file. That's a deliberate tradeoff for now and it's documented, not hidden.
+
+If you find a security issue, please open a private advisory on GitHub instead of a public issue.
+
+## Stack
+
+React + Vite on the front, Hono on Node on the back, SQLite through `node:sqlite`. No native dependencies, so it installs fine on 32-bit ARM boards with 1 GB of RAM.
+
+## License
+
+AGPL-3.0. Use it, change it, run it for your family. If you offer it as a service to others, share your changes.
