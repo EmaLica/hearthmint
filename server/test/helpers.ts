@@ -54,3 +54,19 @@ export async function family() {
   const luca = ((await (await asLuca.get('/api/auth/me')).json()) as { user: { id: number } }).user
   return { db, app, asEma, asLuca, ema, luca }
 }
+
+export async function addMember(app: App, asAdmin: ReturnType<typeof client>, name: string, username: string) {
+  const { url } = (await (await asAdmin.post('/api/invites', { name, role: 'member' })).json()) as { url: string }
+  const res = await client(app).post(`/api/invites/${url.split('/').pop()}/accept`, {
+    username,
+    password: `password-${username}-1`,
+  })
+  const as = client(app, cookieFrom(res))
+  const me = ((await (await as.get('/api/auth/me')).json()) as { user: { id: number } }).user
+  return { as, me }
+}
+
+export async function firstCategory(as: ReturnType<typeof client>, name: string) {
+  const cats = (await (await as.get('/api/categories')).json()) as { id: number; name: string }[]
+  return cats.find((c) => c.name === name)!.id
+}

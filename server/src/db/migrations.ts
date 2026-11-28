@@ -99,4 +99,62 @@ const inviteCancel = `
 ALTER TABLE invites ADD COLUMN cancelled_at TEXT;
 `
 
-export const migrations: string[] = [init, inviteCancel]
+const family = `
+CREATE TABLE deadlines (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  due_date TEXT NOT NULL,
+  recurrence TEXT NOT NULL CHECK (recurrence IN ('none', 'monthly', 'quarterly', 'semiannual', 'annual')),
+  anchor_day INTEGER NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'other',
+  responsible_id INTEGER REFERENCES users (id) ON DELETE SET NULL,
+  remind_days INTEGER NOT NULL DEFAULT 7,
+  done INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER NOT NULL REFERENCES users (id),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE goals (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  target INTEGER NOT NULL CHECK (target > 0),
+  due_date TEXT,
+  account_id INTEGER NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  created_by INTEGER NOT NULL REFERENCES users (id),
+  created_at TEXT NOT NULL,
+  archived INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE money_requests (
+  id INTEGER PRIMARY KEY,
+  from_user INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  to_user INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  reason TEXT NOT NULL,
+  to_account_id INTEGER NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'declined', 'cancelled')),
+  created_at TEXT NOT NULL,
+  answered_at TEXT,
+  from_tx_id TEXT,
+  to_tx_id TEXT
+);
+
+CREATE TABLE push_subscriptions (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE notifications_sent (
+  key TEXT PRIMARY KEY,
+  sent_at TEXT NOT NULL
+);
+
+CREATE INDEX transactions_for_family ON transactions (for_family, date);
+`
+
+export const migrations: string[] = [init, inviteCancel, family]

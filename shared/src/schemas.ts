@@ -30,6 +30,7 @@ export const accountInput = z.object({
   name: z.string().trim().min(1).max(60),
   kind: z.enum(accountKinds),
   openingBalance: z.number().int().default(0),
+  scope: z.enum(['personal', 'family']).default('personal'),
   ownerIds: z.array(z.number().int().positive()).max(20).optional(),
 })
 

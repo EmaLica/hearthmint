@@ -5,7 +5,7 @@ import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import { getAccount, listAccounts } from './queries.ts'
 
-const accountPatch = accountInput.partial().omit({ ownerIds: true })
+const accountPatch = accountInput.partial().omit({ ownerIds: true, scope: true })
 
 export function accountRoutes(db: DB) {
   const app = new Hono<AppEnv>()
@@ -22,20 +22,21 @@ export function accountRoutes(db: DB) {
     const parsed = accountInput.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const me = c.get('user').id
-    const owners = [...new Set([me, ...(parsed.data.ownerIds ?? [])])]
+    const family = parsed.data.scope === 'family'
+    const owners = family ? [] : [...new Set([me, ...(parsed.data.ownerIds ?? [])])]
 
     const known = db
-      .prepare(`SELECT count(*) AS n FROM users WHERE id IN (${owners.map(() => '?').join(',')})`)
+      .prepare(`SELECT count(*) AS n FROM users WHERE id IN (${owners.map(() => '?').join(',') || 'NULL'})`)
       .get(...owners) as { n: number }
-    if (known.n !== owners.length) return c.json({ error: 'unknown_owner' }, 400)
+    if (!family && known.n !== owners.length) return c.json({ error: 'unknown_owner' }, 400)
 
     const id = tx(db, () => {
       const { lastInsertRowid } = db
         .prepare(
           `INSERT INTO accounts (name, kind, scope, opening_balance, created_at)
-           VALUES (?, ?, 'personal', ?, ?)`,
+           VALUES (?, ?, ?, ?, ?)`,
         )
-        .run(parsed.data.name, parsed.data.kind, parsed.data.openingBalance, new Date().toISOString())
+        .run(parsed.data.name, parsed.data.kind, parsed.data.scope, parsed.data.openingBalance, new Date().toISOString())
       const addOwner = db.prepare('INSERT INTO account_owners (account_id, user_id) VALUES (?, ?)')
       for (const u of owners) addOwner.run(lastInsertRowid, u)
       return Number(lastInsertRowid)
@@ -46,7 +47,9 @@ export function accountRoutes(db: DB) {
   app.patch('/:id', async (c) => {
     const me = c.get('user').id
     const id = Number(c.req.param('id'))
-    if (!getAccount(db, me, id)) return c.json({ error: 'not_found' }, 404)
+    const acc = getAccount(db, me, id)
+    if (!acc) return c.json({ error: 'not_found' }, 404)
+    if (acc.scope === 'family' && c.get('user').role !== 'admin') return c.json({ error: 'forbidden' }, 403)
     const parsed = accountPatch.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const { name, kind, openingBalance } = parsed.data
@@ -62,6 +65,7 @@ export function accountRoutes(db: DB) {
     const id = Number(c.req.param('id'))
     const acc = getAccount(db, me, id)
     if (!acc) return c.json({ error: 'not_found' }, 404)
+    if (acc.scope === 'family' && c.get('user').role !== 'admin') return c.json({ error: 'forbidden' }, 403)
     if (acc.scope === 'personal' && acc.owners.length > 1) {
       db.prepare('DELETE FROM account_owners WHERE account_id = ? AND user_id = ?').run(id, me)
       return c.json({ ok: true, left: true })

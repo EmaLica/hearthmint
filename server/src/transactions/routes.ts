@@ -2,12 +2,13 @@ import { Hono } from 'hono'
 import { transactionInput, type TransactionInput } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
+import type { User } from '../auth/sessions.ts'
 import { canAccessAccount } from '../accounts/queries.ts'
 import { findTransaction, listTransactions, rawTransaction, type Transaction } from './queries.ts'
 
 type Problem = { status: 400 | 404; error: string }
 
-function check(db: DB, userId: number, t: TransactionInput): Problem | null {
+function check(db: DB, userId: number, t: TransactionInput, categoryOwner = userId): Problem | null {
   if (!canAccessAccount(db, userId, t.accountId)) return { status: 404, error: 'account_not_found' }
   if (t.kind === 'transfer') {
     if (!t.transferAccountId || !canAccessAccount(db, userId, t.transferAccountId)) {
@@ -16,7 +17,8 @@ function check(db: DB, userId: number, t: TransactionInput): Problem | null {
     if (t.categoryId) return { status: 400, error: 'transfer_without_category' }
   }
   if (t.categoryId) {
-    const cat = db.prepare('SELECT kind FROM categories WHERE id = ? AND user_id = ?').get(t.categoryId, userId) as
+    const cat = db.prepare('SELECT kind FROM categories WHERE id = ? AND user_id = ?')
+      .get(t.categoryId, categoryOwner) as
       | { kind: string }
       | undefined
     if (!cat) return { status: 400, error: 'unknown_category' }
@@ -26,11 +28,18 @@ function check(db: DB, userId: number, t: TransactionInput): Problem | null {
 }
 
 // per modificare serve accesso a entrambi i lati: chi vede solo il conto condiviso non tocca quello privato
-function editable(db: DB, userId: number, id: string): Transaction | undefined {
-  const t = findTransaction(db, userId, id)
+function isFamilyAccount(db: DB, id: number | null) {
+  return !!id && !!db.prepare(`SELECT 1 FROM accounts WHERE id = ? AND scope = 'family'`).get(id)
+}
+
+// sui conti di famiglia ognuno tocca solo quello che ha inserito lui, l'admin può correggere tutto
+function editable(db: DB, user: User, id: string): Transaction | undefined {
+  const t = findTransaction(db, user.id, id)
   if (!t) return undefined
-  if (!canAccessAccount(db, userId, t.accountId)) return undefined
-  if (t.transferAccountId && !canAccessAccount(db, userId, t.transferAccountId)) return undefined
+  if (!canAccessAccount(db, user.id, t.accountId)) return undefined
+  if (t.transferAccountId && !canAccessAccount(db, user.id, t.transferAccountId)) return undefined
+  const family = isFamilyAccount(db, t.accountId) || isFamilyAccount(db, t.transferAccountId)
+  if (family && t.createdBy !== user.id && user.role !== 'admin') return undefined
   return t
 }
 
@@ -117,7 +126,7 @@ export function transactionRoutes(db: DB) {
 
   app.patch('/:id', async (c) => {
     const me = c.get('user').id
-    const current = editable(db, me, c.req.param('id'))
+    const current = editable(db, c.get('user'), c.req.param('id'))
     if (!current) return c.json({ error: 'not_found' }, 404)
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return c.json({ error: 'invalid' }, 400)
@@ -125,7 +134,7 @@ export function transactionRoutes(db: DB) {
     const parsed = transactionInput.safeParse({ ...toInput(current), ...body, id: current.id })
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const t = parsed.data
-    const problem = check(db, me, t)
+    const problem = check(db, me, t, current.createdBy)
     if (problem) return c.json({ error: problem.error }, problem.status)
 
     db.prepare(
@@ -147,7 +156,7 @@ export function transactionRoutes(db: DB) {
   })
 
   app.delete('/:id', (c) => {
-    const current = editable(db, c.get('user').id, c.req.param('id'))
+    const current = editable(db, c.get('user'), c.req.param('id'))
     if (!current) return c.json({ error: 'not_found' }, 404)
     db.prepare('DELETE FROM transactions WHERE id = ?').run(current.id)
     return c.json({ ok: true })
