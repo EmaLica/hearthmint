@@ -10,6 +10,7 @@ import { inviteRoutes, memberRoutes } from './auth/invites.ts'
 import { setupRoutes } from './setup.ts'
 import { categoryRoutes } from './categories/routes.ts'
 import { adminRoutes } from './admin/routes.ts'
+import { familyRoutes } from './family/routes.ts'
 import { accountRoutes } from './accounts/routes.ts'
 import { transactionRoutes } from './transactions/routes.ts'
 import { summaryRoutes } from './summary/routes.ts'
@@ -40,6 +41,7 @@ export function createApp({ db, staticDir }: AppDeps) {
   app.route('/api/transactions', transactionRoutes(db))
   app.route('/api/summary', summaryRoutes(db))
   app.route('/api/admin', adminRoutes(db))
+  app.route('/api/family', familyRoutes(db))
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
 
   if (staticDir) {
