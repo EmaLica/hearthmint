@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
+import { Bell, BellOff, CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
@@ -8,6 +8,7 @@ import type { Me } from '../lib/api.ts'
 import { useSessionActions } from './session.ts'
 import { QuickAdd } from '../features/quick-add/QuickAdd.tsx'
 import { useBackgroundSync } from '../features/quick-add/sync.ts'
+import { currentSubscription, disablePush, enablePush, pushSupported } from '../lib/push.ts'
 import s from './Shell.module.css'
 
 function useTheme() {
@@ -38,6 +39,25 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const { waiting, stuck, discard } = useBackgroundSync()
+  const [pushOn, setPushOn] = useState(false)
+
+  useEffect(() => {
+    currentSubscription().then((s) => setPushOn(!!s)).catch(() => {})
+  }, [])
+
+  async function togglePush() {
+    if (!pushSupported()) return setToast(t('push.unsupported'))
+    try {
+      if (pushOn) {
+        await disablePush()
+        setPushOn(false)
+      } else {
+        setPushOn(await enablePush())
+      }
+    } catch {
+      setToast(t('common.error'))
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -124,6 +144,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                     {t('admin.title')}
                   </Menu.Item>
                 ) : null}
+                <Menu.Item className={s.item} onSelect={togglePush}>
+                  {pushOn ? <BellOff size={15} /> : <Bell size={15} />}
+                  {pushOn ? t('push.off') : t('push.on')}
+                </Menu.Item>
                 <Menu.Item className={s.item} onSelect={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
                   {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                   {theme === 'dark' ? 'Light' : 'Dark'}

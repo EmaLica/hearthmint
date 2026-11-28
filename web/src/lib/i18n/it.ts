@@ -118,6 +118,9 @@ export const it = {
   'quick.forFamilyHint': 'Compare nelle spese di casa, senza mostrare il tuo conto',
   'accounts.familyGroup': 'Casa',
   'accounts.scopeFamily': 'Conto di casa (visibile a tutti)',
+  'push.on': 'Attiva notifiche',
+  'push.off': 'Disattiva notifiche',
+  'push.unsupported': 'Su iPhone: prima aggiungi l’app alla schermata Home',
   'nav.settings': 'Impostazioni',
 
   'onboarding.title': 'Benvenuti in Hearthmint',
