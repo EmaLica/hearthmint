@@ -60,7 +60,12 @@ export function accountRoutes(db: DB) {
   app.delete('/:id', (c) => {
     const me = c.get('user').id
     const id = Number(c.req.param('id'))
-    if (!getAccount(db, me, id)) return c.json({ error: 'not_found' }, 404)
+    const acc = getAccount(db, me, id)
+    if (!acc) return c.json({ error: 'not_found' }, 404)
+    if (acc.scope === 'personal' && acc.owners.length > 1) {
+      db.prepare('DELETE FROM account_owners WHERE account_id = ? AND user_id = ?').run(id, me)
+      return c.json({ ok: true, left: true })
+    }
     const used = db
       .prepare('SELECT 1 FROM transactions WHERE account_id = ? OR transfer_account_id = ? LIMIT 1')
       .get(id, id)

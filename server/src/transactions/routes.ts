@@ -25,6 +25,15 @@ function check(db: DB, userId: number, t: TransactionInput): Problem | null {
   return null
 }
 
+// per modificare serve accesso a entrambi i lati: chi vede solo il conto condiviso non tocca quello privato
+function editable(db: DB, userId: number, id: string): Transaction | undefined {
+  const t = findTransaction(db, userId, id)
+  if (!t) return undefined
+  if (!canAccessAccount(db, userId, t.accountId)) return undefined
+  if (t.transferAccountId && !canAccessAccount(db, userId, t.transferAccountId)) return undefined
+  return t
+}
+
 function sameContent(a: Transaction, b: TransactionInput) {
   return (
     a.kind === b.kind &&
@@ -108,7 +117,7 @@ export function transactionRoutes(db: DB) {
 
   app.patch('/:id', async (c) => {
     const me = c.get('user').id
-    const current = findTransaction(db, me, c.req.param('id'))
+    const current = editable(db, me, c.req.param('id'))
     if (!current) return c.json({ error: 'not_found' }, 404)
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return c.json({ error: 'invalid' }, 400)
@@ -138,7 +147,7 @@ export function transactionRoutes(db: DB) {
   })
 
   app.delete('/:id', (c) => {
-    const current = findTransaction(db, c.get('user').id, c.req.param('id'))
+    const current = editable(db, c.get('user').id, c.req.param('id'))
     if (!current) return c.json({ error: 'not_found' }, 404)
     db.prepare('DELETE FROM transactions WHERE id = ?').run(current.id)
     return c.json({ ok: true })
