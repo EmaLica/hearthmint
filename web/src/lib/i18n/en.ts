@@ -109,6 +109,8 @@ export const en: Dict = {
   'quick.today': 'Today',
   'quick.yesterday': 'Yesterday',
   'quick.pending': '{n} waiting to sync',
+  'quick.stuck': '{n} not synced',
+  'quick.stuckConfirm': '{n} transactions were rejected by the server (account removed or invalid data). Remove them from this device?',
   'quick.saved': 'Saved',
   'quick.savedOffline': 'Saved on this device, will send when you’re back online',
   'quick.needsAccount': 'Create an account first.',

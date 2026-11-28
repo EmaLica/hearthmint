@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type Me } from '../lib/api.ts'
+import { forgetLocalData } from '../lib/privacy.ts'
+import { bindOutboxToUser } from '../features/quick-add/outbox.ts'
 
 export function useSetupStatus() {
   return useQuery({
@@ -14,9 +16,14 @@ export function useMe() {
     queryKey: ['me'],
     queryFn: async () => {
       try {
-        return await api<Me>('/api/auth/me')
+        const me = await api<Me>('/api/auth/me')
+        await bindOutboxToUser(me.user.id)
+        return me
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) return null
+        if (err instanceof ApiError && err.status === 401) {
+          await forgetLocalData()
+          return null
+        }
         throw err
       }
     },
@@ -33,7 +40,7 @@ export function useSessionActions() {
     },
     logout: async () => {
       await api('/api/auth/logout', { method: 'POST' }).catch(() => {})
-      if ('caches' in window) await caches.delete('api').catch(() => {})
+      await forgetLocalData()
       qc.clear()
       location.assign('/login')
     },

@@ -117,6 +117,8 @@ export const it = {
   'quick.today': 'Oggi',
   'quick.yesterday': 'Ieri',
   'quick.pending': '{n} in attesa di sincronizzazione',
+  'quick.stuck': '{n} non sincronizzati',
+  'quick.stuckConfirm': '{n} movimenti non sono stati accettati dal server (conto rimosso o dati non validi). Eliminarli da questo dispositivo?',
   'quick.saved': 'Salvato',
   'quick.savedOffline': 'Salvato sul telefono, lo invio appena torna la rete',
   'quick.needsAccount': 'Prima crea un conto.',

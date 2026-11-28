@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { isCacheableApi } from './src/lib/api-cache.ts'
 
 export default defineConfig({
   plugins: [
@@ -26,7 +27,7 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url, request }) => url.pathname.startsWith('/api/') && request.method === 'GET',
+            urlPattern: ({ url, request }) => request.method === 'GET' && isCacheableApi(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'api', networkTimeoutSeconds: 4 },
           },

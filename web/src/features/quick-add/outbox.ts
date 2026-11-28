@@ -69,3 +69,13 @@ export function flush(send: (tx: TransactionInput) => Promise<unknown>) {
   })
   return flushing
 }
+
+export async function bindOutboxToUser(userId: number) {
+  const owner = localStorage.getItem('hm.outboxUser')
+  if (owner && owner !== String(userId)) await clearOutbox()
+  localStorage.setItem('hm.outboxUser', String(userId))
+}
+
+export async function discardConflicts() {
+  await run(CONFLICTS, 'readwrite', (s) => s.clear())
+}

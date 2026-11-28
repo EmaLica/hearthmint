@@ -34,7 +34,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const [theme, setTheme] = useTheme()
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const waiting = useBackgroundSync()
+  const { waiting, stuck, discard } = useBackgroundSync()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -88,6 +88,16 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               <CloudOff size={14} />
               <span className="num">{waiting}</span>
             </span>
+          ) : null}
+          {stuck ? (
+            <button
+              type="button"
+              className={s.pending}
+              title={t('quick.stuck', { n: stuck })}
+              onClick={() => window.confirm(t('quick.stuckConfirm', { n: stuck })) && discard()}
+            >
+              <span>{t('quick.stuck', { n: stuck })}</span>
+            </button>
           ) : null}
           <button type="button" className={s.add} onClick={() => setAdding(true)}>
             <Plus size={15} />

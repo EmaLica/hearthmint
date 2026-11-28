@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { TransactionInput } from '@hearthmint/shared'
 import { api } from '../../lib/api.ts'
 import { useInvalidateMoney } from '../../lib/queries.ts'
-import { enqueue, flush, pending } from './outbox.ts'
+import { conflicts, discardConflicts, enqueue, flush, pending } from './outbox.ts'
 
 export const sendTransaction = (tx: TransactionInput) => api('/api/transactions', { json: tx })
 
@@ -12,9 +12,11 @@ const notify = () => listeners.forEach((l) => l())
 export function useOutbox() {
   const refresh = useInvalidateMoney()
   const [count, setCount] = useState(0)
+  const [stuck, setStuck] = useState(0)
 
   const update = useCallback(() => {
     pending().then((p) => setCount(p.length)).catch(() => {})
+    conflicts().then((p) => setStuck(p.length)).catch(() => {})
   }, [])
 
   const sync = useCallback(async () => {
@@ -31,7 +33,12 @@ export function useOutbox() {
     }
   }, [update])
 
-  return { count, sync }
+  const discard = useCallback(async () => {
+    await discardConflicts()
+    notify()
+  }, [])
+
+  return { count, stuck, sync, discard }
 }
 
 // salva prima in locale, poi prova a inviare: se la rete non c'è resta in coda
@@ -45,7 +52,7 @@ export async function saveTransaction(tx: TransactionInput, refresh: () => Promi
 }
 
 export function useBackgroundSync() {
-  const { count, sync } = useOutbox()
+  const { count, stuck, sync, discard } = useOutbox()
   useEffect(() => {
     sync()
     const onOnline = () => sync()
@@ -57,5 +64,5 @@ export function useBackgroundSync() {
     const id = setInterval(sync, 30_000)
     return () => clearInterval(id)
   }, [count, sync])
-  return count
+  return { waiting: count, stuck, discard }
 }
