@@ -14,3 +14,14 @@ describe('dates', () => {
     expect(todayLocal(new Date(2026, 10, 30, 23, 30))).toBe('2026-11-30')
   })
 })
+
+import { addMonths } from '../src/dates.ts'
+
+describe('addMonths', () => {
+  it('clamps to the end of short months and comes back', () => {
+    expect(addMonths('2026-01-31', 1, 31)).toBe('2026-02-28')
+    expect(addMonths('2026-02-28', 1, 31)).toBe('2026-03-31')
+    expect(addMonths('2028-02-29', 12, 29)).toBe('2029-02-28')
+    expect(addMonths('2026-11-15', 3, 15)).toBe('2027-02-15')
+  })
+})

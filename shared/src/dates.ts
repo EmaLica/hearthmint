@@ -17,3 +17,11 @@ export function lastMonths(n: number, from: string): string[] {
   }
   return out
 }
+
+// anchorDay è il giorno originale: dopo un febbraio corto si torna al 31
+export function addMonths(date: string, n: number, anchorDay: number): string {
+  const [y, m] = date.split('-').map(Number) as [number, number]
+  const first = new Date(y, m - 1 + n, 1)
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(anchorDay, last))}`
+}

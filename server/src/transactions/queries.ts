@@ -75,3 +75,39 @@ export function listTransactions(db: DB, userId: number, f: ListFilter): Transac
     .all(params) as Raw[]
   return rows.map(shape)
 }
+
+export type NewTransaction = {
+  id?: string
+  kind: 'expense' | 'income' | 'transfer'
+  amount: number
+  accountId: number
+  transferAccountId?: number | null
+  categoryId?: number | null
+  date: string
+  note?: string | null
+  forFamily?: boolean
+}
+
+export function insertTransaction(db: DB, userId: number, t: NewTransaction): Transaction {
+  const id = t.id ?? crypto.randomUUID()
+  const now = new Date().toISOString()
+  db.prepare(
+    `INSERT INTO transactions (id, account_id, created_by, kind, amount, category_id, date, note,
+       transfer_account_id, for_family, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    t.accountId,
+    userId,
+    t.kind,
+    t.amount,
+    t.categoryId ?? null,
+    t.date,
+    t.note || null,
+    t.transferAccountId ?? null,
+    t.forFamily ? 1 : 0,
+    now,
+    now,
+  )
+  return rawTransaction(db, id)!
+}
