@@ -95,4 +95,8 @@ CREATE TABLE settings (
 );
 `
 
-export const migrations: string[] = [init]
+const inviteCancel = `
+ALTER TABLE invites ADD COLUMN cancelled_at TEXT;
+`
+
+export const migrations: string[] = [init, inviteCancel]

@@ -20,9 +20,20 @@ function findInvite(db: DB, token: string): InviteRow | undefined {
   return db
     .prepare(
       `SELECT id, name, role FROM invites
-       WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+       WHERE token_hash = ? AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > ?`,
     )
     .get(sha256(token), new Date().toISOString()) as InviteRow | undefined
+}
+
+export function createInvite(db: DB, name: string, role: 'admin' | 'member', createdBy: number) {
+  const token = randomToken(24)
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + WEEK).toISOString()
+  db.prepare(
+    `INSERT INTO invites (token_hash, name, role, created_by, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(sha256(token), name, role, createdBy, now.toISOString(), expiresAt)
+  return { url: `/invite/${token}`, expiresAt }
 }
 
 export function inviteRoutes(db: DB) {
@@ -31,14 +42,7 @@ export function inviteRoutes(db: DB) {
   app.post('/', requireUser(db), requireAdmin, async (c) => {
     const parsed = inviteBody.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid' }, 400)
-    const token = randomToken(24)
-    const now = new Date()
-    const expiresAt = new Date(now.getTime() + WEEK).toISOString()
-    db.prepare(
-      `INSERT INTO invites (token_hash, name, role, created_by, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(sha256(token), parsed.data.name, parsed.data.role, c.get('user').id, now.toISOString(), expiresAt)
-    return c.json({ url: `/invite/${token}`, expiresAt }, 201)
+    return c.json(createInvite(db, parsed.data.name, parsed.data.role, c.get('user').id), 201)
   })
 
   app.get('/:token', (c) => {
