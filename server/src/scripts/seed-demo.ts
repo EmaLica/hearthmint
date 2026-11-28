@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { todayLocal } from '@hearthmint/shared'
+import { addMonths, todayLocal } from '@hearthmint/shared'
 import { openDb, tx, type DB } from '../db/index.ts'
 import { createUser } from '../users.ts'
 
@@ -123,7 +123,7 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
 
   tx(db, () => {
     const addAccount = db.prepare(
-      `INSERT INTO accounts (name, kind, scope, opening_balance, created_at) VALUES (?, ?, 'personal', ?, ?)`,
+      `INSERT INTO accounts (name, kind, scope, opening_balance, created_at) VALUES (?, ?, ?, ?, ?)`,
     )
     const addOwner = db.prepare('INSERT INTO account_owners (account_id, user_id) VALUES (?, ?)')
     const addTx = db.prepare(
@@ -131,7 +131,7 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
          transfer_account_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
 
-    const joint = Number(addAccount.run('Risparmi di casa', 'savings', 1200000, now).lastInsertRowid)
+    const joint = Number(addAccount.run('Risparmi di casa', 'savings', 'personal', 1200000, now).lastInsertRowid)
     addOwner.run(joint, users.get('marco')!)
     addOwner.run(joint, users.get('giulia')!)
 
@@ -139,7 +139,7 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
       const uid = users.get(p.username)!
       const acc = new Map<string, number>([['joint', joint]])
       for (const a of p.accounts) {
-        const id = Number(addAccount.run(a.name, a.kind, a.opening, now).lastInsertRowid)
+        const id = Number(addAccount.run(a.name, a.kind, 'personal', a.opening, now).lastInsertRowid)
         addOwner.run(id, uid)
         acc.set(a.key, id)
       }
@@ -172,6 +172,94 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
         }
       }
     }
+
+    // spazio famiglia
+    const marco = users.get('marco')!
+    const giulia = users.get('giulia')!
+    const luca = users.get('luca')!
+    const sara = users.get('sara')!
+    const catOf = (uid: number, name: string) =>
+      (db.prepare('SELECT id FROM categories WHERE user_id = ? AND name = ?').get(uid, name) as { id: number }).id
+    const casa = Number(addAccount.run('Spese di casa', 'checking', 'family', 150000, now).lastInsertRowid)
+    const shared = [
+      { uid: marco, cat: 'Bollette', min: 6000, max: 13000, notes: ['Luce', 'Gas', 'Acqua'] },
+      { uid: giulia, cat: 'Spesa', min: 4000, max: 12000, notes: ['Esselunga', 'Coop'] },
+      { uid: marco, cat: 'Casa', min: 2000, max: 9000, notes: ['Idraulico', 'Brico'] },
+    ]
+    for (const start of months) {
+      const last = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate()
+      const day = (d: number) => iso(new Date(start.getFullYear(), start.getMonth(), Math.min(d, last)))
+      if (day(2) <= today) {
+        addTx.run(randomUUID(), acc0(marco), marco, 'transfer', 50000, null, day(2), 'Quota casa', casa, now, now)
+        addTx.run(randomUUID(), acc0(giulia), giulia, 'transfer', 35000, null, day(2), 'Quota casa', casa, now, now)
+      }
+      for (const sh of shared) {
+        for (let i = 0; i < 2; i++) {
+          const d = day(3 + Math.floor(rand() * (last - 3)))
+          if (d > today) continue
+          const amount = Math.round((sh.min + rand() * (sh.max - sh.min)) / 10) * 10
+          addTx.run(randomUUID(), casa, sh.uid, 'expense', amount, catOf(sh.uid, sh.cat), d, sh.notes[Math.floor(rand() * sh.notes.length)]!, null, now, now)
+        }
+      }
+      const pd = day(12)
+      if (pd <= today) {
+        insertForFamily(acc0(luca), luca, 2400, catOf(luca, 'Spesa'), pd, 'Pane e latte')
+      }
+    }
+
+    function acc0(uid: number) {
+      return (db.prepare(`SELECT a.id FROM accounts a JOIN account_owners o ON o.account_id = a.id
+        WHERE o.user_id = ? AND a.kind = 'checking' AND a.scope = 'personal' LIMIT 1`).get(uid) as { id: number } | undefined)?.id
+        ?? (db.prepare(`SELECT a.id FROM accounts a JOIN account_owners o ON o.account_id = a.id WHERE o.user_id = ? LIMIT 1`).get(uid) as { id: number }).id
+    }
+    function insertForFamily(accountId: number, uid: number, amount: number, categoryId: number, date: string, note: string) {
+      db.prepare(
+        `INSERT INTO transactions (id, account_id, created_by, kind, amount, category_id, date, note, for_family, created_at, updated_at)
+         VALUES (?, ?, ?, 'expense', ?, ?, ?, ?, 1, ?, ?)`,
+      ).run(randomUUID(), accountId, uid, amount, categoryId, date, note, now, now)
+    }
+
+    const addDeadline = db.prepare(
+      `INSERT INTO deadlines (name, amount, due_date, recurrence, anchor_day, kind, responsible_id, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    const soon = (days: number) => {
+      const d = new Date(y, m - 1, Number(today.slice(8, 10)) + days)
+      return iso(d)
+    }
+    for (const [name, amount, due, rec, kind, who] of [
+      ['Bollo auto', 21800, soon(5), 'annual', 'car', marco],
+      ['Assicurazione auto', 64000, soon(19), 'annual', 'insurance', marco],
+      ['TARI', 31200, soon(12), 'semiannual', 'tax', giulia],
+      ['IMU seconda rata', 48000, soon(19), 'semiannual', 'tax', marco],
+      ['Revisione Panda', 7900, addMonths(today, 2, 10), 'none', 'car', luca],
+      ['Abbonamento palestra Sara', 3500, soon(25), 'monthly', 'health', giulia],
+    ] as const) {
+      addDeadline.run(name, amount, due, rec, Number(due.slice(8, 10)), kind, who, marco, now)
+    }
+
+    const addGoal = (name: string, target: number, due: string | null) => {
+      const accId = Number(addAccount.run(name, 'savings', 'family', 0, now).lastInsertRowid)
+      db.prepare('INSERT INTO goals (name, target, due_date, account_id, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(name, target, due, accId, giulia, now)
+      return accId
+    }
+    const holiday = addGoal('Vacanze in Sardegna', 250000, `${y + 1}-07-15`)
+    const sofa = addGoal('Divano nuovo', 120000, null)
+    for (const [uid, amount, goal] of [
+      [marco, 40000, holiday], [giulia, 30000, holiday], [luca, 10000, holiday], [sara, 2000, holiday],
+      [giulia, 25000, sofa], [marco, 20000, sofa],
+    ] as const) {
+      addTx.run(randomUUID(), acc0(uid), uid, 'transfer', amount, null, soon(-10 - Math.floor(rand() * 40)), null, goal, now, now)
+    }
+
+    const addReq = db.prepare(
+      `INSERT INTO money_requests (from_user, to_user, amount, reason, to_account_id, status, created_at, answered_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    addReq.run(sara, giulia, 2500, 'Gita di classe', acc0(sara), 'pending', now, null)
+    addReq.run(luca, marco, 6000, 'Libri università', acc0(luca), 'pending', now, null)
+    addReq.run(sara, marco, 1500, 'Regalo per Giulia', acc0(sara), 'approved', now, now)
   })
 }
 
