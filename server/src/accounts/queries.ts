@@ -39,7 +39,10 @@ const selectSql = `
 
 export function listAccounts(db: DB, userId: number): AccountRow[] {
   const rows = db
-    .prepare(`${selectSql} WHERE ${accessSql} ORDER BY a.archived, a.sort, a.id`)
+    .prepare(
+      `${selectSql} WHERE ${accessSql} AND a.id NOT IN (SELECT account_id FROM goals)
+       ORDER BY a.archived, a.sort, a.id`,
+    )
     .all({ userId }) as Raw[]
   return rows.map(shape)
 }

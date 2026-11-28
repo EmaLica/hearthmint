@@ -12,6 +12,7 @@ import { categoryRoutes } from './categories/routes.ts'
 import { adminRoutes } from './admin/routes.ts'
 import { familyRoutes } from './family/routes.ts'
 import { deadlineRoutes } from './deadlines/routes.ts'
+import { goalRoutes } from './goals/routes.ts'
 import { accountRoutes } from './accounts/routes.ts'
 import { transactionRoutes } from './transactions/routes.ts'
 import { summaryRoutes } from './summary/routes.ts'
@@ -44,6 +45,7 @@ export function createApp({ db, staticDir }: AppDeps) {
   app.route('/api/admin', adminRoutes(db))
   app.route('/api/family', familyRoutes(db))
   app.route('/api/deadlines', deadlineRoutes(db))
+  app.route('/api/goals', goalRoutes(db))
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
 
   if (staticDir) {
