@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { CloudOff, Home, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
+import { CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
 import { LocaleContext, useT } from '../lib/i18n/index.ts'
 import type { Me } from '../lib/api.ts'
@@ -32,6 +32,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const { locale, setLocale } = useContext(LocaleContext)
   const { logout } = useSessionActions()
   const [theme, setTheme] = useTheme()
+  const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const { waiting, stuck, discard } = useBackgroundSync()
@@ -115,6 +116,12 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                   <span>@{me.user.username}</span>
                 </div>
                 <Menu.Separator className={s.sep} />
+                {me.user.role === 'admin' ? (
+                  <Menu.Item className={s.item} onSelect={() => navigate('/settings/family')}>
+                    <Users size={15} />
+                    {t('admin.title')}
+                  </Menu.Item>
+                ) : null}
                 <Menu.Item className={s.item} onSelect={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
                   {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                   {theme === 'dark' ? 'Light' : 'Dark'}
