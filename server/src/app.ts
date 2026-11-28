@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { DB } from './db/index.ts'
 import { sameOrigin } from './auth/middleware.ts'
+import { GateFull } from './auth/gate.ts'
 import { authRoutes } from './auth/routes.ts'
 import { inviteRoutes, memberRoutes } from './auth/invites.ts'
 import { setupRoutes } from './setup.ts'
@@ -20,6 +21,12 @@ export type AppDeps = {
 
 export function createApp({ db, staticDir }: AppDeps) {
   const app = new Hono()
+
+  app.onError((err, c) => {
+    if (err instanceof GateFull) return c.json({ error: 'busy' }, 503)
+    console.error(err)
+    return c.json({ error: 'internal' }, 500)
+  })
 
   app.use('/api/*', sameOrigin)
   app.get('/api/health', (c) => c.json({ ok: true }))

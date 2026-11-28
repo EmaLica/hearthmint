@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { Gate } from './gate.ts'
 
 const N = 2 ** 15
 const r = 8
@@ -6,12 +7,18 @@ const p = 1
 const keyLen = 32
 const maxmem = 64 * 1024 * 1024
 
+// scrypt usa 32 MB a botta: sull'Orange Pi ne faccio girare pochi alla volta
+const gate = new Gate(2, 16)
+
 function derive(password: string, salt: Buffer, n = N, rr = r, pp = p): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, keyLen, { N: n, r: rr, p: pp, maxmem }, (err, key) =>
-      err ? reject(err) : resolve(key),
-    )
-  })
+  return gate.run(
+    () =>
+      new Promise((resolve, reject) => {
+        scrypt(password, salt, keyLen, { N: n, r: rr, p: pp, maxmem }, (err, key) =>
+          err ? reject(err) : resolve(key),
+        )
+      }),
+  )
 }
 
 export async function hashPassword(password: string): Promise<string> {

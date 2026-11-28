@@ -65,7 +65,11 @@ export function revokeAllSessions(db: DB, userId: number) {
 }
 
 function isSecure(c: Context) {
-  return process.env.NODE_ENV === 'production' || new URL(c.req.url).protocol === 'https:'
+  return (
+    process.env.NODE_ENV === 'production' ||
+    new URL(c.req.url).protocol === 'https:' ||
+    c.req.header('x-forwarded-proto') === 'https'
+  )
 }
 
 export function startSession(c: Context, db: DB, userId: number) {
