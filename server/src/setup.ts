@@ -43,11 +43,12 @@ function tokenMatches(db: DB, token: string | undefined) {
 
 export function setupRoutes(db: DB) {
   const app = new Hono()
+  let running = false
 
   app.get('/status', (c) => c.json({ needsSetup: !hasUsers(db) }))
 
   app.post('/', async (c) => {
-    if (hasUsers(db)) return c.json({ error: 'already_set_up' }, 409)
+    if (hasUsers(db) || running) return c.json({ error: 'already_set_up' }, 409)
     const raw = (await c.req.json().catch(() => null)) as { token?: unknown } | null
     if (!tokenMatches(db, typeof raw?.token === 'string' ? raw.token : undefined)) {
       return c.json({ error: 'bad_token' }, 403)
@@ -56,16 +57,22 @@ export function setupRoutes(db: DB) {
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const { household, admin } = parsed.data
 
-    db.prepare('INSERT INTO household (id, name, currency, locale, created_at) VALUES (1, ?, ?, ?, ?)').run(
-      household.name,
-      household.currency,
-      household.locale,
-      new Date().toISOString(),
-    )
-    const { user, recoveryCode } = await createUser(db, { ...admin, role: 'admin', locale: household.locale })
-    db.prepare(`DELETE FROM settings WHERE key = 'setup_token_hash'`).run()
-    startSession(c, db, user.id)
-    return c.json({ user, recoveryCode }, 201)
+    if (hasUsers(db) || running) return c.json({ error: 'already_set_up' }, 409)
+    running = true
+    try {
+      const { user, recoveryCode } = await createUser(db, { ...admin, role: 'admin', locale: household.locale })
+      db.prepare('INSERT INTO household (id, name, currency, locale, created_at) VALUES (1, ?, ?, ?, ?)').run(
+        household.name,
+        household.currency,
+        household.locale,
+        new Date().toISOString(),
+      )
+      db.prepare(`DELETE FROM settings WHERE key = 'setup_token_hash'`).run()
+      startSession(c, db, user.id)
+      return c.json({ user, recoveryCode }, 201)
+    } finally {
+      running = false
+    }
   })
 
   return app
