@@ -14,6 +14,8 @@ import { familyRoutes } from './family/routes.ts'
 import { deadlineRoutes } from './deadlines/routes.ts'
 import { goalRoutes } from './goals/routes.ts'
 import { requestRoutes } from './requests/routes.ts'
+import { pushRoutes } from './push/routes.ts'
+import { createPusher, type Pusher } from './push/service.ts'
 import { accountRoutes } from './accounts/routes.ts'
 import { transactionRoutes } from './transactions/routes.ts'
 import { summaryRoutes } from './summary/routes.ts'
@@ -22,9 +24,10 @@ export type AppDeps = {
   db: DB
   now?: () => Date
   staticDir?: string
+  pusher?: Pusher
 }
 
-export function createApp({ db, staticDir }: AppDeps) {
+export function createApp({ db, staticDir, pusher = createPusher(db, async () => {}) }: AppDeps) {
   const app = new Hono()
 
   app.onError((err, c) => {
@@ -47,7 +50,24 @@ export function createApp({ db, staticDir }: AppDeps) {
   app.route('/api/family', familyRoutes(db))
   app.route('/api/deadlines', deadlineRoutes(db))
   app.route('/api/goals', goalRoutes(db))
-  app.route('/api/requests', requestRoutes(db))
+  app.route(
+    '/api/requests',
+    requestRoutes(db, {
+      onCreated: (r) =>
+        void pusher.notifyUser(r.toUser.id, {
+          title: `${r.fromUser.name} ti chiede ${(r.amount / 100).toFixed(2).replace('.', ',')} €`,
+          body: r.reason,
+          url: '/home/requests',
+        }),
+      onAnswered: (r) =>
+        void pusher.notifyUser(r.fromUser.id, {
+          title: `${r.toUser.name} ha ${r.status === 'approved' ? 'approvato' : 'rifiutato'} la tua richiesta`,
+          body: r.reason,
+          url: '/home/requests',
+        }),
+    }),
+  )
+  app.route('/api/push', pushRoutes(db))
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404))
 
   if (staticDir) {

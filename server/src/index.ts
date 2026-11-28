@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { createApp } from './app.ts'
 import { openDb } from './db/index.ts'
 import { prepareSetup } from './setup.ts'
+import { createPusher } from './push/service.ts'
+import { startReminders } from './push/reminders.ts'
 
 const port = Number(process.env.HM_PORT ?? 8790)
 const hostname = process.env.HM_HOST ?? '127.0.0.1'
@@ -12,7 +14,9 @@ const dataDir = process.env.HM_DATA_DIR ?? './data'
 mkdirSync(dataDir, { recursive: true })
 const db = openDb(join(dataDir, 'hearthmint.db'))
 const staticDir = process.env.HM_STATIC_DIR
-const app = createApp({ db, staticDir })
+const pusher = createPusher(db)
+const app = createApp({ db, staticDir, pusher })
+startReminders(db, pusher)
 
 const setupToken = prepareSetup(db)
 if (setupToken) {
