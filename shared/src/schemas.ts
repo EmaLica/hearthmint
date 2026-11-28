@@ -42,5 +42,5 @@ export const categoryInput = z.object({
 })
 
 export type TransactionInput = z.infer<typeof transactionInput>
-export type AccountInput = z.infer<typeof accountInput>
+export type AccountInput = z.input<typeof accountInput>
 export type CategoryInput = z.infer<typeof categoryInput>

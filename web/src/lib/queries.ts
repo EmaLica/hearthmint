@@ -84,3 +84,72 @@ export function useDeleteTransaction() {
     onSuccess: refresh,
   })
 }
+
+export type FeedItem = {
+  id: string
+  kind: 'expense' | 'income'
+  amount: number
+  date: string
+  note: string | null
+  categoryName: string | null
+  categoryIcon: string | null
+  categoryColor: string | null
+  accountName: string | null
+  user: { id: number; name: string; color: string }
+}
+
+export type FamilySummary = {
+  month: string
+  balance: number
+  spent: number
+  byMember: { userId: number; name: string; color: string; amount: number }[]
+  byCategory: { name: string; color: string; amount: number }[]
+  feed: FeedItem[]
+}
+
+export type Deadline = {
+  id: number
+  name: string
+  amount: number
+  dueDate: string
+  recurrence: 'none' | 'monthly' | 'quarterly' | 'semiannual' | 'annual'
+  kind: 'car' | 'home' | 'tax' | 'insurance' | 'health' | 'other'
+  responsibleId: number | null
+  remindDays: number
+  done: boolean
+}
+
+export type Goal = {
+  id: number
+  name: string
+  target: number
+  dueDate: string | null
+  saved: number
+  contributions: { amount: number; date: string; user: { id: number; name: string; color: string } }[]
+}
+
+export type MoneyRequest = {
+  id: number
+  fromUser: { id: number; name: string; color: string }
+  toUser: { id: number; name: string; color: string }
+  amount: number
+  reason: string
+  status: 'pending' | 'approved' | 'declined' | 'cancelled'
+  createdAt: string
+}
+
+export const useFamilySummary = (month: string) =>
+  useQuery({ queryKey: ['family', 'summary', month], queryFn: () => api<FamilySummary>(`/api/family/summary?month=${month}`) })
+export const useDeadlines = () => useQuery({ queryKey: ['family', 'deadlines'], queryFn: () => api<Deadline[]>('/api/deadlines') })
+export const useGoals = () => useQuery({ queryKey: ['family', 'goals'], queryFn: () => api<Goal[]>('/api/goals') })
+export const useRequests = () =>
+  useQuery({
+    queryKey: ['family', 'requests'],
+    queryFn: () => api<{ received: MoneyRequest[]; sent: MoneyRequest[] }>('/api/requests'),
+  })
+
+export function useRefreshFamily() {
+  const qc = useQueryClient()
+  const money = useInvalidateMoney()
+  return () => Promise.all([qc.invalidateQueries({ queryKey: ['family'] }), money()])
+}

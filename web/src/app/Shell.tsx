@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
 import { LocaleContext, useT } from '../lib/i18n/index.ts'
 import type { Me } from '../lib/api.ts'
@@ -33,6 +33,8 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const { logout } = useSessionActions()
   const [theme, setTheme] = useTheme()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const section = pathname.startsWith('/home') ? '/home' : pathname.startsWith('/invest') ? '/invest' : pathname.startsWith('/settings') ? '' : '/'
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const { waiting, stuck, discard } = useBackgroundSync()
@@ -56,7 +58,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   }, [toast])
 
   const tabs = [
-    { to: '/home', label: t('nav.home'), icon: Home, soon: true },
+    { to: '/home', label: t('nav.home'), icon: Home, soon: false },
     { to: '/', label: t('nav.personal'), icon: Wallet, soon: false },
     { to: '/invest', label: t('nav.invest'), icon: LineChart, soon: true },
   ]
@@ -77,7 +79,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                   <em>{t('common.soon')}</em>
                 </span>
               ) : (
-                <NavLink key={tab.to} to={tab.to} className={({ isActive }) => (isActive ? `${s.tab} ${s.active}` : s.tab)}>
+                <NavLink key={tab.to} to={tab.to} className={section === tab.to ? `${s.tab} ${s.active}` : s.tab}>
                   {tab.label}
                 </NavLink>
               ),
@@ -169,7 +171,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               <span>{tab.label}</span>
             </span>
           ) : (
-            <NavLink key={tab.to} to={tab.to} className={({ isActive }) => (isActive ? `${s.bottomTab} ${s.active}` : s.bottomTab)}>
+            <NavLink key={tab.to} to={tab.to} className={section === tab.to ? `${s.bottomTab} ${s.active}` : s.bottomTab}>
               <Icon size={20} strokeWidth={1.75} />
               <span>{tab.label}</span>
             </NavLink>

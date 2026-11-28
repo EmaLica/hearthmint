@@ -61,4 +61,19 @@ describe('QuickAdd', () => {
     await waitFor(() => expect(posts).toHaveLength(1))
     expect(posts[0]).toMatchObject({ kind: 'expense', amount: 1250, accountId: 7, categoryId: 1 })
   })
+  it('marks an expense for the family', async () => {
+    const posts = mockApi()
+    const user = userEvent.setup()
+    render(
+      <Providers>
+        <QuickAdd open onOpenChange={() => {}} />
+      </Providers>,
+    )
+    await screen.findByRole('button', { name: 'Salva' })
+    for (const key of ['8', '0']) await user.click(screen.getByRole('button', { name: key }))
+    await user.click(screen.getByRole('switch', { name: 'Per la famiglia' }))
+    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).toMatchObject({ amount: 8000, forFamily: true })
+  })
 })

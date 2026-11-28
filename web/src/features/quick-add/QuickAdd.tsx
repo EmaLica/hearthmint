@@ -40,6 +40,7 @@ export function QuickAdd({
   const [date, setDate] = useState(todayLocal())
   const [note, setNote] = useState('')
   const [showAll, setShowAll] = useState(false)
+  const [forFamily, setForFamily] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const active = (accounts.data ?? []).filter((a) => !a.archived)
@@ -51,6 +52,7 @@ export function QuickAdd({
     setDate(todayLocal())
     setShowAll(false)
     setCategoryId(null)
+    setForFamily(false)
   }, [open])
 
   useEffect(() => {
@@ -67,6 +69,8 @@ export function QuickAdd({
       .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0) || a.sort - b.sort)
   }, [categories.data, recent.data, kind])
 
+  const selected = active.find((a) => a.id === accountId)
+  const isPersonal = selected?.scope !== 'family'
   const visible = showAll ? cats : cats.slice(0, 6)
   const cents = amount ? parseAmount(amount, t.locale) : null
   const canSave = !!cents && !!accountId && !busy
@@ -99,6 +103,7 @@ export function QuickAdd({
           categoryId: categoryId ?? undefined,
           date,
           note: note.trim() || undefined,
+          forFamily: kind === 'expense' && isPersonal && forFamily ? true : undefined,
         },
         refresh,
       )
@@ -169,7 +174,7 @@ export function QuickAdd({
           >
             {active.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.name}
+                {a.scope === 'family' ? `${t('accounts.familyGroup')} · ${a.name}` : a.name}
               </option>
             ))}
           </select>
@@ -189,6 +194,23 @@ export function QuickAdd({
             />
           </div>
         </div>
+
+        {kind === 'expense' && isPersonal ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={forFamily}
+            aria-label={t('quick.forFamily')}
+            className={s.family}
+            onClick={() => setForFamily((v) => !v)}
+          >
+            <span className={s.switch} aria-hidden />
+            <span>
+              <strong>{t('quick.forFamily')}</strong>
+              <em>{t('quick.forFamilyHint')}</em>
+            </span>
+          </button>
+        ) : null}
 
         <input
           className={s.note}

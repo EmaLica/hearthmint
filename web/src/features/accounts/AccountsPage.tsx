@@ -19,7 +19,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const members = useMembers()
   const [open, setOpen] = useState(false)
   const memberMap = new Map((members.data ?? []).map((m) => [m.id, m]))
-  const active = (accounts.data ?? []).filter((a) => !a.archived)
+  const active = (accounts.data ?? []).filter((a) => !a.archived && a.scope === 'personal')
   const total = active.reduce((sum, a) => sum + a.balance, 0)
 
   return (

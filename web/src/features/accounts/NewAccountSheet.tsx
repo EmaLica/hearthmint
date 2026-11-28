@@ -12,10 +12,12 @@ export function NewAccountSheet({
   open,
   onOpenChange,
   me,
+  family = false,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   me: Me
+  family?: boolean
 }) {
   const t = useT()
   const members = useMembers()
@@ -25,6 +27,7 @@ export function NewAccountSheet({
   const [balance, setBalance] = useState('')
   const [owners, setOwners] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [scope, setScope] = useState<'personal' | 'family'>(family ? 'family' : 'personal')
 
   const others = (members.data ?? []).filter((m) => m.id !== me.user.id)
 
@@ -33,7 +36,7 @@ export function NewAccountSheet({
     if (!name.trim()) return setError(t('errors.required'))
     const opening = balance.trim() ? parseAmount(balance, t.locale) : 0
     if (opening === null) return setError(null)
-    await create.mutateAsync({ name: name.trim(), kind, openingBalance: opening, ownerIds: owners })
+    await create.mutateAsync({ name: name.trim(), kind, scope, openingBalance: opening, ownerIds: scope === 'family' ? [] : owners })
     setName('')
     setBalance('')
     setOwners([])
@@ -41,7 +44,7 @@ export function NewAccountSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={t('accounts.new')}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={scope === 'family' ? t('family.addFamilyAccount') : t('accounts.new')}>
       <form className={s.form} onSubmit={submit} noValidate>
         <Field label={t('accounts.name')} value={name} onChange={(e) => setName(e.target.value)} error={error} autoFocus />
         <div className={s.kinds} role="radiogroup" aria-label={t('accounts.kind')}>
@@ -66,7 +69,11 @@ export function NewAccountSheet({
           onChange={(e) => setBalance(e.target.value)}
           className="num"
         />
-        {others.length ? (
+        <label className={s.scope}>
+          <input type="checkbox" checked={scope === 'family'} onChange={(e) => setScope(e.target.checked ? 'family' : 'personal')} />
+          {t('accounts.scopeFamily')}
+        </label>
+        {others.length && scope === 'personal' ? (
           <div className={s.owners}>
             <span>{t('accounts.sharedWith')}</span>
             <div>

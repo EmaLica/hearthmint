@@ -135,3 +135,18 @@
     order: -1;
   }
 }
+
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.scope input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
