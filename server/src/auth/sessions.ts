@@ -62,6 +62,7 @@ export function revokeSession(db: DB, token: string) {
 
 export function revokeAllSessions(db: DB, userId: number) {
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId)
+  db.prepare('DELETE FROM push_subscriptions WHERE user_id = ?').run(userId)
 }
 
 function isSecure(c: Context) {

@@ -32,6 +32,7 @@ export function createPusher(db: DB, send?: Sender) {
       return webpush.sendNotification(sub, payload, {
         vapidDetails: { subject: process.env.HM_PUSH_SUBJECT ?? 'mailto:hearthmint@localhost', publicKey, privateKey },
         TTL: 60 * 60 * 24,
+        timeout: 10_000,
       })
     })
 

@@ -12,13 +12,14 @@ const recoverBody = z.object({ username, recoveryCode: z.string().min(16).max(40
 
 // dietro Funnel il socket è sempre 127.0.0.1, l'indirizzo vero arriva da X-Forwarded-For
 export function clientIp(c: { req: { header: (k: string) => string | undefined } }) {
-  return c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+  return c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() || 'local'
 }
 
 export function authRoutes(
   db: DB,
   limiter = new RateLimiter(5, 60_000),
   perIp = new RateLimiter(20, 10 * 60_000),
+  perUser = new RateLimiter(30, 10 * 60_000),
 ) {
   const app = new Hono<AppEnv>()
 
@@ -28,7 +29,9 @@ export function authRoutes(
     const { username, password } = parsed.data
     const ip = clientIp(c)
     const key = `login:${ip}:${username}`
-    if (limiter.blocked(key) || perIp.blocked(ip)) return c.json({ error: 'too_many_attempts' }, 429)
+    if (limiter.blocked(key) || perIp.blocked(ip) || perUser.blocked(username)) {
+      return c.json({ error: 'too_many_attempts' }, 429)
+    }
 
     const row = db.prepare('SELECT id, password_hash FROM users WHERE username = ?').get(username) as
       | { id: number; password_hash: string }
@@ -37,6 +40,7 @@ export function authRoutes(
     if (!row || !ok) {
       limiter.fail(key)
       perIp.fail(ip)
+      perUser.fail(username)
       return c.json({ error: 'invalid_credentials' }, 401)
     }
     limiter.reset(key)
