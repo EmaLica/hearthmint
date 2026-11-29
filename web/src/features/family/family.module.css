@@ -302,6 +302,18 @@
   }
 }
 
+@media (max-width: 640px) {
+  .list > li {
+    flex-wrap: wrap;
+  }
+
+  .list > li > .actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    margin-top: -4px;
+  }
+}
+
 @media (max-width: 560px) {
   .row2 {
     grid-template-columns: 1fr;
