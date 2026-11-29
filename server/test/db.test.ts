@@ -17,7 +17,8 @@ describe('db', () => {
     const db = openDb(':memory:')
     migrate(db)
     const row = db.prepare('PRAGMA user_version').get() as { user_version: number }
-    expect(row.user_version).toBe(3)
+    expect(row.user_version).toBe(4)
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'personal_payments'").get()).toBeTruthy()
   })
 
   it('enforces foreign keys', () => {

@@ -157,4 +157,37 @@ CREATE TABLE notifications_sent (
 CREATE INDEX transactions_for_family ON transactions (for_family, date);
 `
 
-export const migrations: string[] = [init, inviteCancel, family]
+const personalPayments = `
+CREATE TABLE personal_payments (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  due_date TEXT NOT NULL,
+  recurrence TEXT NOT NULL CHECK (recurrence IN ('none', 'monthly', 'quarterly', 'semiannual', 'annual')),
+  anchor_day INTEGER NOT NULL,
+  booking_mode TEXT NOT NULL CHECK (booking_mode IN ('immediate', 'on_payment')),
+  account_id INTEGER REFERENCES accounts (id) ON DELETE SET NULL,
+  category_id INTEGER REFERENCES categories (id) ON DELETE SET NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE personal_payment_occurrences (
+  id INTEGER PRIMARY KEY,
+  payment_id INTEGER NOT NULL REFERENCES personal_payments (id) ON DELETE CASCADE,
+  due_date TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'cancelled')),
+  transaction_id TEXT UNIQUE REFERENCES transactions (id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  paid_at TEXT
+);
+
+CREATE UNIQUE INDEX one_pending_payment_occurrence
+  ON personal_payment_occurrences (payment_id) WHERE status = 'pending';
+CREATE INDEX personal_payments_user_active ON personal_payments (user_id, active, due_date);
+`
+
+export const migrations: string[] = [init, inviteCancel, family, personalPayments]

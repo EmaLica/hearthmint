@@ -37,6 +37,22 @@ export type Transaction = {
   createdAt: string
 }
 
+export type PersonalPayment = {
+  id: number
+  name: string
+  amount: number
+  recurrence: 'none' | 'monthly' | 'quarterly' | 'semiannual' | 'annual'
+  bookingMode: 'immediate' | 'on_payment'
+  accountId: number | null
+  categoryId: number | null
+  dueDate: string
+  occurrenceId: number
+  occurrenceAmount: number
+  status: 'pending' | 'paid' | 'cancelled'
+  transactionId: string | null
+  active: number
+}
+
 export type Summary = {
   month: string
   income: number
@@ -63,10 +79,18 @@ export const useTransactions = (month: string, q = '') =>
     queryFn: () => api<Transaction[]>(`/api/transactions?month=${month}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   })
 
+export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () => api<PersonalPayment[]>('/api/payments') })
+
 export function useInvalidateMoney() {
   const qc = useQueryClient()
   return () =>
     Promise.all(['accounts', 'summary', 'transactions'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+}
+
+export function useRefreshPayments() {
+  const qc = useQueryClient()
+  const money = useInvalidateMoney()
+  return () => Promise.all([qc.invalidateQueries({ queryKey: ['payments'] }), money()])
 }
 
 export function useCreateAccount() {

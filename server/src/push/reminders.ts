@@ -31,8 +31,32 @@ export async function runDeadlineReminders(db: DB, pusher: Pusher, today = today
   }
 }
 
+export async function runPersonalPaymentReminders(db: DB, pusher: Pusher, today = todayLocal()) {
+  const payments = db.prepare(
+    `SELECT o.id, o.due_date AS dueDate, o.amount, p.user_id AS userId, p.name
+     FROM personal_payment_occurrences o JOIN personal_payments p ON p.id = o.payment_id
+     WHERE p.active = 1 AND o.status = 'pending' AND o.due_date <= ? ORDER BY o.due_date`,
+  ).all(today) as { id: number; dueDate: string; amount: number; userId: number; name: string }[]
+  for (const p of payments) {
+    const key = `personal-payment:${p.id}:${p.dueDate}`
+    const { changes } = db
+      .prepare('INSERT OR IGNORE INTO notifications_sent (key, sent_at) VALUES (?, ?)')
+      .run(key, new Date().toISOString())
+    if (!changes) continue
+    await pusher.notifyUser(p.userId, {
+      title: `${p.name} da pagare`,
+      body: `${euro(p.amount)} · ${p.dueDate.split('-').reverse().join('/')}`,
+      url: '/payments',
+      tag: key,
+    })
+  }
+}
+
 export function startReminders(db: DB, pusher: Pusher) {
-  const run = () => runDeadlineReminders(db, pusher).catch((err) => console.error('reminders', err))
+  const run = () => Promise.all([
+    runDeadlineReminders(db, pusher),
+    runPersonalPaymentReminders(db, pusher),
+  ]).catch((err) => console.error('reminders', err))
   setTimeout(run, 10_000)
   return setInterval(run, 60 * 60 * 1000)
 }

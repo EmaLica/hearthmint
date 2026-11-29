@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { family } from './helpers.ts'
 import { createPusher } from '../src/push/service.ts'
-import { runDeadlineReminders } from '../src/push/reminders.ts'
+import { runDeadlineReminders, runPersonalPaymentReminders } from '../src/push/reminders.ts'
 
 function fakeSender() {
   const sent: { endpoint: string; payload: { title: string; body: string } }[] = []
@@ -38,6 +38,21 @@ describe('push', () => {
     await runDeadlineReminders(db, pusher, '2026-11-27')
     expect(fake.sent.map((s) => s.endpoint).sort()).toEqual(['https://fcm.googleapis.com/fcm/send/ema', 'https://fcm.googleapis.com/fcm/send/luca'])
     expect(fake.sent[0]!.payload.title).toContain('Bollo auto')
+  })
+
+  it('reminds only the payment owner and only once per due occurrence', async () => {
+    const { db, asEma, asLuca } = await family()
+    await asEma.post('/api/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/ema', keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } })
+    await asLuca.post('/api/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/luca', keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) } })
+    await asEma.post('/api/payments', { name: 'Internet', amount: 2500, dueDate: '2026-11-26', recurrence: 'none', bookingMode: 'on_payment' })
+
+    const fake = fakeSender()
+    const pusher = createPusher(db, fake.send)
+    await runPersonalPaymentReminders(db, pusher, '2026-11-27')
+    await runPersonalPaymentReminders(db, pusher, '2026-11-27')
+    expect(fake.sent).toHaveLength(1)
+    expect(fake.sent[0]!.endpoint).toBe('https://fcm.googleapis.com/fcm/send/ema')
+    expect(fake.sent[0]!.payload.title).toContain('Internet')
   })
 
   it('drops subscriptions the push service says are gone', async () => {
