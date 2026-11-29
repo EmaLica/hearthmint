@@ -189,6 +189,11 @@ export const it = {
   'dashboard.addAccount': 'Aggiungi un conto',
   'dashboard.noExpenses': 'Nessuna spesa questo mese.',
 
+  'accounts.edit': 'Modifica conto',
+  'accounts.delete': 'Elimina conto',
+  'accounts.deleteConfirm': 'Sì, elimina',
+  'accounts.deleteHint': 'Se ci sono movimenti il conto viene archiviato: sparisce dalle liste ma lo storico resta.',
+  'accounts.leaveHint': 'È un conto cointestato: esci tu, per gli altri resta.',
   'accounts.title': 'Conti',
   'accounts.new': 'Nuovo conto',
   'accounts.name': 'Nome',

@@ -8,6 +8,8 @@ import { Card } from '../../ui/Card.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { NewAccountSheet } from './NewAccountSheet.tsx'
+import { AccountSheet } from './AccountSheet.tsx'
+import type { Account } from '../../lib/queries.ts'
 import s from './Accounts.module.css'
 
 const kindIcon = { cash: Banknote, checking: Landmark, savings: PiggyBank, investment: LineChart, other: Wallet }
@@ -18,6 +20,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const accounts = useAccounts()
   const members = useMembers()
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Account | null>(null)
   const memberMap = new Map((members.data ?? []).map((m) => [m.id, m]))
   const active = (accounts.data ?? []).filter((a) => !a.archived && a.scope === 'personal')
   const total = active.reduce((sum, a) => sum + a.balance, 0)
@@ -41,6 +44,7 @@ export function AccountsPage({ me }: { me: Me }) {
               const shared = a.owners.filter((o) => o !== me.user.id)
               return (
                 <li key={a.id}>
+                  <button type="button" className={s.rowButton} onClick={() => setEditing(a)}>
                   <span className={s.badge}>
                     <Icon size={17} strokeWidth={1.75} />
                   </span>
@@ -56,6 +60,7 @@ export function AccountsPage({ me }: { me: Me }) {
                     </span>
                   ) : null}
                   <span className={`num ${s.balance} ${a.balance < 0 ? s.negative : ''}`}>{f.money(a.balance)}</span>
+                  </button>
                 </li>
               )
             })}
@@ -66,6 +71,7 @@ export function AccountsPage({ me }: { me: Me }) {
         </Card>
       </div>
       <NewAccountSheet open={open} onOpenChange={setOpen} me={me} />
+      <AccountSheet account={editing} onClose={() => setEditing(null)} />
     </>
   )
 }

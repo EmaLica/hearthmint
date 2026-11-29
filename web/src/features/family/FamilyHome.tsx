@@ -10,6 +10,8 @@ import { Card } from '../../ui/Card.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { CategoryIcon } from '../../ui/CategoryIcon.tsx'
 import { NewAccountSheet } from '../accounts/NewAccountSheet.tsx'
+import { AccountSheet } from '../accounts/AccountSheet.tsx'
+import type { Account } from '../../lib/queries.ts'
 import { FamilyHeader } from './FamilyHeader.tsx'
 import { daysUntil, dueLabel, kindIcon } from './util.ts'
 import s from './family.module.css'
@@ -24,6 +26,8 @@ export function FamilyHome({ me }: { me: Me }) {
   const goals = useGoals()
   const accounts = useAccounts()
   const [newAccount, setNewAccount] = useState(false)
+  const [editing, setEditing] = useState<Account | null>(null)
+  const isAdmin = me.user.role === 'admin'
 
   const familyAccounts = useMemo(() => (accounts.data ?? []).filter((a) => a.scope === 'family' && !a.archived), [accounts.data])
   const data = summary.data
@@ -43,7 +47,20 @@ export function FamilyHome({ me }: { me: Me }) {
           <span className={s.label}>{t('family.balance')}</span>
           <div className={`num ${s.big}`}>{f.money(data?.balance ?? 0)}</div>
           <span className={s.sub}>
-            {familyAccounts.length ? familyAccounts.map((a) => a.name).join(' · ') : t('family.noFamilyAccount')}
+            {familyAccounts.length
+              ? familyAccounts.map((a, i) => (
+                  <span key={a.id}>
+                    {i ? ' · ' : ''}
+                    {isAdmin ? (
+                      <button type="button" className={s.linkish} onClick={() => setEditing(a)}>
+                        {a.name}
+                      </button>
+                    ) : (
+                      a.name
+                    )}
+                  </span>
+                ))
+              : t('family.noFamilyAccount')}
           </span>
         </Card>
         <Card className={s.span4}>
@@ -179,6 +196,7 @@ export function FamilyHome({ me }: { me: Me }) {
         </Card>
       </div>
       <NewAccountSheet open={newAccount} onOpenChange={setNewAccount} me={me} family />
+      <AccountSheet account={editing} onClose={() => setEditing(null)} />
     </>
   )
 }

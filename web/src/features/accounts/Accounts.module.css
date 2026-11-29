@@ -150,3 +150,34 @@
   height: 16px;
   accent-color: var(--accent);
 }
+
+.danger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+.danger p {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.dangerRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.rowButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
