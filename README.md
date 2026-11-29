@@ -8,6 +8,8 @@ I built it for my own family: four people, several bank accounts, no idea where 
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
+![Family space](docs/screenshots/family.png)
+
 <p>
   <img src="docs/screenshots/mobile.png" width="260" alt="Dashboard on a phone" />
   &nbsp;
@@ -22,10 +24,14 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Works offline.** Add an expense at the supermarket with no signal. It's saved on the phone and synced when you're back online.
 - **Installable.** Add it to your home screen and it behaves like an app (PWA).
 - **Clear numbers.** Net worth over time, income vs spending, where the money goes each month.
+- **A shared space for the house.** House accounts everyone can see, expenses paid out of your own pocket marked "for the family" (others see the expense, never your account), and who paid what this month.
+- **Due dates.** Car tax, insurance, property tax, waste tax: add them once, set how often they repeat, and everyone gets a push notification a few days before. Mark one as paid and the next one is scheduled.
+- **Shared goals.** A holiday, a new sofa. Everyone puts money aside from their own account and sees who chipped in.
+- **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
 - **Italian and English.**
 
-Coming next: the family space (house expenses, shared goals, money requests, a calendar for car tax, insurance and other deadlines), recurring transactions and budgets, a savings section that shows what idle money loses to inflation and what a simple monthly ETF plan would have done, and a market watchlist with news from free public sources.
+Coming next: recurring transactions and budgets, a savings section that shows what idle money loses to inflation and what a simple monthly ETF plan would have done, and a market watchlist with news from free public sources.
 
 ## Running it locally
 
