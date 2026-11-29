@@ -25,9 +25,15 @@ describe('local data on a shared device', () => {
   it('clears the api cache and the outbox', async () => {
     const del = vi.fn(async () => true)
     vi.stubGlobal('caches', { delete: del })
+    const unsubscribe = vi.fn(async () => true)
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ unsubscribe }) } }) },
+    })
     await enqueue({ id: 'y', kind: 'expense', amount: 100, accountId: 1, date: '2026-11-27' })
     await forgetLocalData()
     expect(del).toHaveBeenCalledWith('api')
+    expect(unsubscribe).toHaveBeenCalled()
     expect(await pending()).toHaveLength(0)
     vi.unstubAllGlobals()
   })

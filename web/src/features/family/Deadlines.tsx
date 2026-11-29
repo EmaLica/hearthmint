@@ -110,7 +110,7 @@ function PayDeadline({ deadline, onClose }: { deadline: Deadline | null; onClose
     setBusy(true)
     try {
       const cents = amount.trim() ? parseAmount(amount, t.locale) : null
-      await api(`/api/deadlines/${deadline.id}/pay`, { json: { accountId, ...(cents ? { amount: cents } : {}) } })
+      await api(`/api/deadlines/${deadline.id}/pay`, { json: { accountId, dueDate: deadline.dueDate, ...(cents ? { amount: cents } : {}) } })
       await refresh()
       setAmount('')
       onClose()

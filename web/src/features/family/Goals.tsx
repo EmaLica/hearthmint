@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { parseAmount } from '@hearthmint/shared'
 import { api } from '../../lib/api.ts'
@@ -62,13 +62,15 @@ function Contribute({ goal, onClose }: { goal: Goal | null; onClose: () => void 
   const [accountId, setAccountId] = useState<number | null>(null)
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(() => crypto.randomUUID())
+  useEffect(() => setAttempt(crypto.randomUUID()), [goal])
 
   async function submit() {
     const cents = parseAmount(amount, t.locale)
     if (!goal || !accountId || !cents) return
     setBusy(true)
     try {
-      await api(`/api/goals/${goal.id}/contribute`, { json: { accountId, amount: cents } })
+      await api(`/api/goals/${goal.id}/contribute`, { json: { id: attempt, accountId, amount: cents } })
       await refresh()
       setAmount('')
       onClose()

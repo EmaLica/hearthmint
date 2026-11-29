@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type Me } from '../lib/api.ts'
 import { forgetLocalData } from '../lib/privacy.ts'
+import { disablePush } from '../lib/push.ts'
 import { bindOutboxToUser } from '../features/quick-add/outbox.ts'
 
 export function useSetupStatus() {
@@ -39,6 +40,7 @@ export function useSessionActions() {
       await qc.invalidateQueries({ queryKey: ['me'] })
     },
     logout: async () => {
+      await disablePush().catch(() => {})
       await api('/api/auth/logout', { method: 'POST' }).catch(() => {})
       await forgetLocalData()
       qc.clear()
