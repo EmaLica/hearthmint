@@ -77,4 +77,18 @@ describe('personal payments', () => {
     expect((await asEma.del(`/api/payments/${payment.id}`)).status).toBe(200)
     expect(((await (await asEma.get('/api/accounts')).json()) as Account[]).find((a) => a.id === account.id)?.balance).toBe(5000)
   })
+
+  it('keeps an immediate recurring booking when only the name is edited', async () => {
+    const { asEma } = await family()
+    const account = (await (await asEma.post('/api/accounts', { name: 'Revolut', kind: 'checking', openingBalance: 5000 })).json()) as Account
+    const res = await asEma.post('/api/payments', {
+      name: 'Cloud', amount: 1000, dueDate: '2026-12-01', recurrence: 'monthly', bookingMode: 'immediate', accountId: account.id,
+    })
+    const created = (await res.json()) as { id: number }
+    await asEma.patch(`/api/payments/${created.id}`, { name: 'Cloud storage' })
+    const saved = ((await (await asEma.get('/api/payments')).json()) as { recurrence: string; bookingMode: string; name: string }[])[0]!
+    expect(saved).toMatchObject({ name: 'Cloud storage', recurrence: 'monthly', bookingMode: 'immediate' })
+    expect(((await (await asEma.get('/api/accounts')).json()) as Account[]).find((a) => a.id === account.id)?.balance).toBe(4000)
+    expect(((await (await asEma.get('/api/transactions?month=2026-11')).json()) as unknown[])).toHaveLength(1)
+  })
 })

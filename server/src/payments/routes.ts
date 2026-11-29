@@ -17,15 +17,23 @@ const step: Record<(typeof recurrences)[number], number> = {
   annual: 12,
 }
 const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
-const input = z.object({
+const fields = {
   name: z.string().trim().min(1).max(80),
   amount: z.number().int().positive().max(100_000_000_000),
   dueDate: isoDate,
-  recurrence: z.enum(recurrences).default('none'),
-  bookingMode: z.enum(bookingModes).default('on_payment'),
   accountId: z.number().int().positive().optional(),
   categoryId: z.number().int().positive().nullable().optional(),
+}
+const input = z.object({
+  ...fields,
+  recurrence: z.enum(recurrences).default('none'),
+  bookingMode: z.enum(bookingModes).default('on_payment'),
 })
+const patchInput = z.object({
+  ...fields,
+  recurrence: z.enum(recurrences),
+  bookingMode: z.enum(bookingModes),
+}).partial()
 const payInput = z.object({
   occurrenceId: z.number().int().positive(),
   accountId: z.number().int().positive().optional(),
@@ -141,7 +149,7 @@ export function paymentRoutes(db: DB) {
     const id = Number(c.req.param('id'))
     const current = getPayment(db, me, id)
     if (!current || !current.active || current.status !== 'pending') return c.json({ error: 'not_found' }, 404)
-    const parsed = input.partial().safeParse(await c.req.json().catch(() => null))
+    const parsed = patchInput.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid' }, 400)
     const p = {
       name: parsed.data.name ?? current.name,
