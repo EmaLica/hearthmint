@@ -22,6 +22,7 @@ const deadlineInput = z.object({
 })
 
 const payInput = z.object({
+  dueDate: isoDate,
   accountId: z.number().int().positive(),
   amount: z.number().int().positive().optional(),
   date: isoDate.optional(),
@@ -126,6 +127,11 @@ export function deadlineRoutes(db: DB) {
     const scope = (db.prepare('SELECT scope FROM accounts WHERE id = ?').get(accountId) as { scope: string }).scope
 
     const transaction = tx(db, () => {
+      const next = d.recurrence === 'none' ? d.dueDate : addMonths(d.dueDate, step[d.recurrence], d.anchorDay)
+      const { changes } = db
+        .prepare('UPDATE deadlines SET due_date = ?, done = ? WHERE id = ? AND due_date = ? AND done = 0')
+        .run(next, d.recurrence === 'none' ? 1 : 0, d.id, parsed.data.dueDate)
+      if (!changes) return null
       const t = insertTransaction(db, me, {
         kind: 'expense',
         amount: amount ?? d.amount,
@@ -134,10 +140,9 @@ export function deadlineRoutes(db: DB) {
         note: d.name,
         forFamily: scope === 'personal',
       })
-      if (d.recurrence === 'none') db.prepare('UPDATE deadlines SET done = 1 WHERE id = ?').run(d.id)
-      else db.prepare('UPDATE deadlines SET due_date = ? WHERE id = ?').run(addMonths(d.dueDate, step[d.recurrence], d.anchorDay), d.id)
       return t
     })
+    if (!transaction) return c.json({ error: 'already_paid' }, 409)
     return c.json({ deadline: getDeadline(db, d.id), transaction }, 201)
   })
 

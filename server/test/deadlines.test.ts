@@ -19,14 +19,14 @@ describe('deadlines', () => {
     expect(seen.map((x) => x.name)).toEqual(['Bollo auto'])
 
     const acc = (await (await asLuca.post('/api/accounts', { name: 'Mio', kind: 'checking' })).json()) as { id: number }
-    const paid = (await (await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: acc.id, date: '2026-01-30' })).json()) as {
+    const paid = (await (await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: acc.id, date: '2026-01-30', dueDate: '2026-01-31' })).json()) as {
       deadline: Deadline
       transaction: { amount: number; forFamily: boolean; note: string }
     }
     expect(paid.transaction).toMatchObject({ amount: 18900, forFamily: true, note: 'Bollo auto' })
     expect(paid.deadline.dueDate).toBe('2026-02-28')
 
-    const again = (await (await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: acc.id, amount: 20000 })).json()) as {
+    const again = (await (await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: acc.id, amount: 20000, dueDate: '2026-02-28' })).json()) as {
       deadline: Deadline
     }
     expect(again.deadline.dueDate).toBe('2026-03-31')
@@ -40,7 +40,7 @@ describe('deadlines', () => {
     const casa = (await (await asEma.post('/api/accounts', { name: 'Casa', kind: 'checking', scope: 'family' })).json()) as {
       id: number
     }
-    const paid = (await (await asEma.post(`/api/deadlines/${d.id}/pay`, { accountId: casa.id })).json()) as {
+    const paid = (await (await asEma.post(`/api/deadlines/${d.id}/pay`, { accountId: casa.id, dueDate: '2026-12-10' })).json()) as {
       deadline: Deadline
       transaction: { forFamily: boolean }
     }
@@ -54,7 +54,7 @@ describe('deadlines', () => {
       await asEma.post('/api/deadlines', { name: 'TARI', amount: 21000, dueDate: '2026-12-16', recurrence: 'annual' })
     ).json()) as Deadline
     const emaAcc = (await (await asEma.post('/api/accounts', { name: 'Ema', kind: 'checking' })).json()) as { id: number }
-    expect((await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: emaAcc.id })).status).toBe(404)
+    expect((await asLuca.post(`/api/deadlines/${d.id}/pay`, { accountId: emaAcc.id, dueDate: '2026-12-16' })).status).toBe(404)
   })
 
   it('can be edited and removed', async () => {
