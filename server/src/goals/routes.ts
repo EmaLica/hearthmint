@@ -5,7 +5,7 @@ import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import { accountBalance, canAccessAccount } from '../accounts/queries.ts'
-import { insertTransaction } from '../transactions/queries.ts'
+import { insertTransaction, rawTransaction } from '../transactions/queries.ts'
 
 const goalInput = z.object({
   name: z.string().trim().min(1).max(60),
@@ -14,6 +14,7 @@ const goalInput = z.object({
 })
 
 const contributeInput = z.object({
+  id: z.uuid().optional(),
   accountId: z.number().int().positive(),
   amount: z.number().int().positive(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -74,11 +75,17 @@ export function goalRoutes(db: DB) {
     if (!goal) return c.json({ error: 'not_found' }, 404)
     const parsed = contributeInput.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
-    const { accountId, amount, date } = parsed.data
-    if (accountId === goal.accountId || !canAccessAccount(db, me, accountId)) {
-      return c.json({ error: 'account_not_found' }, 404)
+    const { id, accountId, amount, date } = parsed.data
+    if (id) {
+      const prev = rawTransaction(db, id)
+      if (prev) {
+        const same = prev.createdBy === me && prev.transferAccountId === goal.accountId && prev.amount === amount
+        return same ? c.json(listGoals(db).find((g) => g.id === goal.id), 200) : c.json({ error: 'conflict' }, 409)
+      }
     }
+    if (!canAccessAccount(db, me, accountId)) return c.json({ error: 'account_not_found' }, 404)
     insertTransaction(db, me, {
+      id,
       kind: 'transfer',
       amount,
       accountId,
@@ -89,9 +96,17 @@ export function goalRoutes(db: DB) {
     return c.json(listGoals(db).find((g) => g.id === goal.id), 201)
   })
 
+  // finché ci sono soldi dentro l'obiettivo non si archivia, sennò sparirebbero da tutte le viste
   app.delete('/:id', (c) => {
-    const { changes } = db.prepare('UPDATE goals SET archived = 1 WHERE id = ?').run(Number(c.req.param('id')))
-    return changes ? c.json({ ok: true }) : c.json({ error: 'not_found' }, 404)
+    const user = c.get('user')
+    const goal = db
+      .prepare('SELECT id, account_id AS accountId, created_by AS createdBy FROM goals WHERE id = ? AND archived = 0')
+      .get(Number(c.req.param('id'))) as { id: number; accountId: number; createdBy: number } | undefined
+    if (!goal) return c.json({ error: 'not_found' }, 404)
+    if (goal.createdBy !== user.id && user.role !== 'admin') return c.json({ error: 'forbidden' }, 403)
+    if (accountBalance(db, goal.accountId) !== 0) return c.json({ error: 'not_empty' }, 409)
+    db.prepare('UPDATE goals SET archived = 1 WHERE id = ?').run(goal.id)
+    return c.json({ ok: true })
   })
 
   return app

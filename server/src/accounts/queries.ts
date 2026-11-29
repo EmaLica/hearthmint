@@ -48,14 +48,19 @@ export function listAccounts(db: DB, userId: number): AccountRow[] {
 }
 
 export function getAccount(db: DB, userId: number, id: number): AccountRow | undefined {
-  const row = db.prepare(`${selectSql} WHERE a.id = :id AND ${accessSql}`).get({ id, userId }) as
+  const row = db
+    .prepare(`${selectSql} WHERE a.id = :id AND ${accessSql} AND a.id NOT IN (SELECT account_id FROM goals)`)
+    .get({ id, userId }) as
     | Raw
     | undefined
   return row && shape(row)
 }
 
+// i conti degli obiettivi si muovono solo con /api/goals/:id/contribute
 export function canAccessAccount(db: DB, userId: number, accountId: number): boolean {
-  return !!db.prepare(`SELECT 1 FROM accounts a WHERE a.id = :id AND ${accessSql}`).get({ id: accountId, userId })
+  return !!db
+    .prepare(`SELECT 1 FROM accounts a WHERE a.id = :id AND ${accessSql} AND a.id NOT IN (SELECT account_id FROM goals)`)
+    .get({ id: accountId, userId })
 }
 
 export function accountBalance(db: DB, accountId: number): number {

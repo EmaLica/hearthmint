@@ -31,8 +31,7 @@ export function findTransaction(db: DB, userId: number, id: string): Transaction
   const row = db
     .prepare(
       `SELECT ${columns} FROM transactions t
-       WHERE t.id = :id AND (t.account_id IN (${accessibleAccountsSql})
-         OR t.transfer_account_id IN (${accessibleAccountsSql}))`,
+       WHERE t.id = :id AND ${visibleSql}`,
     )
     .get({ id, userId }) as Raw | undefined
   return row && shape(row)
@@ -45,10 +44,13 @@ export function rawTransaction(db: DB, id: string): Transaction | undefined {
 
 export type ListFilter = { month?: string; accountId?: number; categoryId?: number; q?: string; limit?: number }
 
+// un trasferimento verso un conto di famiglia lo vede solo chi può vedere il conto di partenza
+const visibleSql = `(t.account_id IN (${accessibleAccountsSql})
+  OR (t.transfer_account_id IN (${accessibleAccountsSql})
+      AND t.transfer_account_id NOT IN (SELECT id FROM accounts WHERE scope = 'family')))`
+
 export function listTransactions(db: DB, userId: number, f: ListFilter): Transaction[] {
-  const where = [
-    `(t.account_id IN (${accessibleAccountsSql}) OR t.transfer_account_id IN (${accessibleAccountsSql}))`,
-  ]
+  const where = [visibleSql]
   const params: Record<string, string | number> = { userId }
   if (f.month) {
     where.push('substr(t.date, 1, 7) = :month')
@@ -105,7 +107,7 @@ export function insertTransaction(db: DB, userId: number, t: NewTransaction): Tr
     t.date,
     t.note || null,
     t.transferAccountId ?? null,
-    t.forFamily ? 1 : 0,
+    t.forFamily && t.kind === 'expense' ? 1 : 0,
     now,
     now,
   )

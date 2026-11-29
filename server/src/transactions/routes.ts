@@ -52,7 +52,7 @@ function sameContent(a: Transaction, b: TransactionInput) {
     a.categoryId === (b.categoryId ?? null) &&
     a.date === b.date &&
     (a.note ?? '') === (b.note ?? '') &&
-    a.forFamily === !!b.forFamily
+    a.forFamily === (!!b.forFamily && b.kind === 'expense')
   )
 }
 
@@ -117,7 +117,7 @@ export function transactionRoutes(db: DB) {
       t.date,
       t.note || null,
       t.kind === 'transfer' ? t.transferAccountId! : null,
-      t.forFamily ? 1 : 0,
+      t.forFamily && t.kind === 'expense' ? 1 : 0,
       now,
       now,
     )
@@ -148,7 +148,7 @@ export function transactionRoutes(db: DB) {
       t.date,
       t.note || null,
       t.kind === 'transfer' ? t.transferAccountId! : null,
-      t.forFamily ? 1 : 0,
+      t.forFamily && t.kind === 'expense' ? 1 : 0,
       new Date().toISOString(),
       t.id,
     )
