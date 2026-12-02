@@ -37,7 +37,7 @@ describe('personal payments', () => {
     expect(res.status).toBe(201)
     const payment = (await res.json()) as { id: number; occurrenceId: number }
     expect(((await (await asEma.get('/api/accounts')).json()) as Account[]).find((a) => a.id === account.id)?.balance).toBe(4000)
-    expect(((await (await asEma.get('/api/summary?month=2026-11')).json()) as { netWorth: { current: number } }).netWorth.current).toBe(4000)
+    expect(((await (await asEma.get(`/api/summary?month=${todayLocal().slice(0, 7)}`)).json()) as { netWorth: { current: number } }).netWorth.current).toBe(4000)
 
     await asEma.post(`/api/payments/${payment.id}/pay`, {
       occurrenceId: payment.occurrenceId, amount: 900, accountId: account.id, date: '2026-11-28',
@@ -89,6 +89,6 @@ describe('personal payments', () => {
     const saved = ((await (await asEma.get('/api/payments')).json()) as { recurrence: string; bookingMode: string; name: string }[])[0]!
     expect(saved).toMatchObject({ name: 'Cloud storage', recurrence: 'monthly', bookingMode: 'immediate' })
     expect(((await (await asEma.get('/api/accounts')).json()) as Account[]).find((a) => a.id === account.id)?.balance).toBe(4000)
-    expect(((await (await asEma.get('/api/transactions?month=2026-11')).json()) as unknown[])).toHaveLength(1)
+    expect(((await (await asEma.get(`/api/transactions?month=${todayLocal().slice(0, 7)}`)).json()) as unknown[])).toHaveLength(1)
   })
 })
