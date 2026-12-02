@@ -14,6 +14,19 @@ type Summary = {
 }
 
 describe('summary', () => {
+  it('excludes archived accounts from current net worth', async () => {
+    const { asEma, db } = await family()
+    const account = (await (await asEma.post('/api/accounts', {
+      name: 'Revolut', kind: 'checking', openingBalance: 1551,
+    })).json()) as { id: number }
+
+    // un conto archiviato non conta nel patrimonio
+    db.prepare('UPDATE accounts SET archived = 1 WHERE id = ?').run(account.id)
+
+    const s = (await (await asEma.get('/api/summary?month=2026-11')).json()) as Summary
+    expect(s.netWorth.current).toBe(0)
+  })
+
   it('splits months by the date string and ignores transfers', async () => {
     const { asEma, asLuca } = await family()
     const acc = (await (await asEma.post('/api/accounts', { name: 'Conto', kind: 'checking', openingBalance: 100000 })).json()) as { id: number }
