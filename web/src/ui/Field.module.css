@@ -22,6 +22,22 @@
     box-shadow var(--dur-fast) ease;
 }
 
+.select {
+  height: 42px;
+  padding: 0 var(--space-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 .input::placeholder {
   color: var(--text-faint);
 }
