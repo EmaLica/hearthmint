@@ -3,12 +3,9 @@ import { lastMonths, todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import { listTransactions } from '../transactions/queries.ts'
+import { myAccountsSql } from '../accounts/queries.ts'
 
-// conti personali di cui l'utente è (co)proprietario
-const myAccounts = `
-  SELECT a.id FROM accounts a JOIN account_owners o ON o.account_id = a.id
-  WHERE a.scope = 'personal' AND a.archived = 0 AND o.user_id = :userId
-    AND a.id NOT IN (SELECT account_id FROM goals)`
+const myAccounts = myAccountsSql
 
 export function summary(db: DB, userId: number, month: string) {
   const months = lastMonths(12, month)

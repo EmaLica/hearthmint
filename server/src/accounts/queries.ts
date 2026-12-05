@@ -18,6 +18,12 @@ const balanceSql = `
   + coalesce((SELECT sum(t.amount) FROM transactions t
               WHERE t.transfer_account_id = a.id AND t.kind = 'transfer'), 0)`
 
+// conti personali di cui l'utente è (co)proprietario, senza archiviati né obiettivi
+export const myAccountsSql = `
+  SELECT a.id FROM accounts a JOIN account_owners o ON o.account_id = a.id
+  WHERE a.scope = 'personal' AND a.archived = 0 AND o.user_id = :userId
+    AND a.id NOT IN (SELECT account_id FROM goals)`
+
 const accessSql = `(a.scope = 'family' OR EXISTS (
   SELECT 1 FROM account_owners o WHERE o.account_id = a.id AND o.user_id = :userId))`
 
