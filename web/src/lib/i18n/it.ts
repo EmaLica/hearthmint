@@ -264,6 +264,22 @@ export const it = {
   'quick.savedOffline': 'Salvato sul telefono, lo invio appena torna la rete',
   'quick.needsAccount': 'Prima crea un conto.',
   'quick.more': 'Altre',
+
+  'common.retry': 'Riprova',
+
+  'budget.title': 'Budget',
+  'budget.new': 'Nuovo budget',
+  'budget.category': 'Categoria',
+  'budget.amount': 'Budget mensile',
+  'budget.total': 'Budget del mese',
+  'budget.left': 'Restano {amount}',
+  'budget.over': 'Sforato di {amount}',
+  'budget.of': '{spent} di {amount}',
+  'budget.other': 'Altre spese fuori budget: {amount}',
+  'budget.none': 'Nessun budget impostato.',
+  'budget.noneBody': 'Fissa un tetto mensile per le categorie che vuoi tenere d’occhio, per esempio spesa o svago.',
+  'budget.remove': 'Rimuovi budget',
+  'budget.spentHint': 'Questo mese hai speso {amount}.',
 } as const
 
 export type Dict = Record<keyof typeof it, string>

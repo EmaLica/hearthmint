@@ -256,4 +256,20 @@ export const en: Dict = {
   'quick.savedOffline': 'Saved on this device, will send when you’re back online',
   'quick.needsAccount': 'Create an account first.',
   'quick.more': 'More',
+
+  'common.retry': 'Try again',
+
+  'budget.title': 'Budget',
+  'budget.new': 'New budget',
+  'budget.category': 'Category',
+  'budget.amount': 'Monthly budget',
+  'budget.total': 'Budget this month',
+  'budget.left': '{amount} left',
+  'budget.over': 'Over by {amount}',
+  'budget.of': '{spent} of {amount}',
+  'budget.other': 'Other spending outside budgets: {amount}',
+  'budget.none': 'No budgets yet.',
+  'budget.noneBody': 'Set a monthly cap for the categories you want to keep an eye on, like groceries or fun.',
+  'budget.remove': 'Remove budget',
+  'budget.spentHint': 'You spent {amount} this month.',
 }

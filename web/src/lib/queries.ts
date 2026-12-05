@@ -64,6 +64,9 @@ export type Summary = {
   recent: Transaction[]
 }
 
+export type BudgetItem = { categoryId: number; name: string; color: string; icon: string; amount: number; spent: number }
+export type Budgets = { month: string; items: BudgetItem[]; otherSpent: number }
+
 export type Member = { id: number; name: string; color: string; role: string }
 
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/api/accounts') })
@@ -79,12 +82,15 @@ export const useTransactions = (month: string, q = '') =>
     queryFn: () => api<Transaction[]>(`/api/transactions?month=${month}${q ? `&q=${encodeURIComponent(q)}` : ''}`),
   })
 
+export const useBudgets = (month: string) =>
+  useQuery({ queryKey: ['budgets', month], queryFn: () => api<Budgets>(`/api/budgets?month=${month}`) })
+
 export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () => api<PersonalPayment[]>('/api/payments') })
 
 export function useInvalidateMoney() {
   const qc = useQueryClient()
   return () =>
-    Promise.all(['accounts', 'summary', 'transactions'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    Promise.all(['accounts', 'summary', 'transactions', 'budgets'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
 }
 
 export function useRefreshPayments() {

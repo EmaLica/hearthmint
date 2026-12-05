@@ -40,6 +40,7 @@ export function PersonalHeader({ month, onMonth }: { month?: string; onMonth?: (
     { to: '/accounts', label: t('accounts.title') },
     { to: '/transactions', label: t('tx.title') },
     { to: '/payments', label: t('payment.title') },
+    { to: '/budget', label: t('budget.title') },
   ]
   return (
     <div className={s.header}>
