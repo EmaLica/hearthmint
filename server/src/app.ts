@@ -20,6 +20,7 @@ import { accountRoutes } from './accounts/routes.ts'
 import { transactionRoutes } from './transactions/routes.ts'
 import { summaryRoutes } from './summary/routes.ts'
 import { paymentRoutes } from './payments/routes.ts'
+import { budgetRoutes } from './budgets/routes.ts'
 
 export type AppDeps = {
   db: DB
@@ -47,6 +48,7 @@ export function createApp({ db, staticDir, pusher = createPusher(db, async () =>
   app.route('/api/accounts', accountRoutes(db))
   app.route('/api/transactions', transactionRoutes(db))
   app.route('/api/payments', paymentRoutes(db))
+  app.route('/api/budgets', budgetRoutes(db))
   app.route('/api/summary', summaryRoutes(db))
   app.route('/api/admin', adminRoutes(db))
   app.route('/api/family', familyRoutes(db))

@@ -190,4 +190,13 @@ CREATE UNIQUE INDEX one_pending_payment_occurrence
 CREATE INDEX personal_payments_user_active ON personal_payments (user_id, active, due_date);
 `
 
-export const migrations: string[] = [init, inviteCancel, family, personalPayments]
+const budgets = `
+CREATE TABLE budgets (
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  category_id INTEGER NOT NULL REFERENCES categories (id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  PRIMARY KEY (user_id, category_id)
+);
+`
+
+export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets]

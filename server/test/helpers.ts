@@ -25,6 +25,7 @@ export function client(app: App, cookie = '') {
     post: (path: string, body?: unknown, headers?: Record<string, string>) =>
       send('POST', path, body ?? {}, headers),
     patch: (path: string, body: unknown) => send('PATCH', path, body),
+    put: (path: string, body: unknown) => send('PUT', path, body),
     del: (path: string) => send('DELETE', path),
   }
 }
