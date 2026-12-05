@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { migrate, openDb } from '../src/db/index.ts'
+import { migrations } from '../src/db/migrations.ts'
 
 function seedAccount(db: ReturnType<typeof openDb>) {
   const now = new Date().toISOString()
@@ -17,7 +18,7 @@ describe('db', () => {
     const db = openDb(':memory:')
     migrate(db)
     const row = db.prepare('PRAGMA user_version').get() as { user_version: number }
-    expect(row.user_version).toBe(4)
+    expect(row.user_version).toBe(migrations.length)
     expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'personal_payments'").get()).toBeTruthy()
   })
 
