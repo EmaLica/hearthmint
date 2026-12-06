@@ -272,4 +272,20 @@ export const en: Dict = {
   'budget.noneBody': 'Set a monthly cap for the categories you want to keep an eye on, like groceries or fun.',
   'budget.remove': 'Remove budget',
   'budget.spentHint': 'You spent {amount} this month.',
+
+  'common.delete': 'Delete',
+
+  'goal.edit': 'Edit goal',
+  'goal.withdraw': 'Withdraw',
+  'goal.withdrawTitle': 'Withdraw from {name}',
+  'goal.to': 'To account',
+  'goal.delete': 'Delete goal',
+  'goal.deleteTitle': 'Delete “{name}”?',
+  'goal.deleteBody': 'The goal disappears from the list.',
+  'goal.notEmpty': 'There is still money inside: withdraw it before deleting the goal.',
+  'goal.insufficient': 'There isn’t that much in the goal.',
+  'goal.perMonth': 'To get there: {amount} a month',
+  'goal.overdue': 'overdue',
+  'goal.personalTitle': 'Your goals',
+  'goal.personalNone': 'No personal goals yet. A trip, a laptop, an emergency fund: pick an amount and a date and I’ll tell you what to set aside each month.',
 }

@@ -155,6 +155,8 @@ export type Goal = {
   target: number
   dueDate: string | null
   saved: number
+  scope: 'family' | 'personal'
+  createdBy: number
   contributions: { amount: number; date: string; user: { id: number; name: string; color: string } }[]
 }
 
@@ -171,7 +173,8 @@ export type MoneyRequest = {
 export const useFamilySummary = (month: string) =>
   useQuery({ queryKey: ['family', 'summary', month], queryFn: () => api<FamilySummary>(`/api/family/summary?month=${month}`) })
 export const useDeadlines = () => useQuery({ queryKey: ['family', 'deadlines'], queryFn: () => api<Deadline[]>('/api/deadlines') })
-export const useGoals = () => useQuery({ queryKey: ['family', 'goals'], queryFn: () => api<Goal[]>('/api/goals') })
+export const useGoals = (scope: Goal['scope'] = 'family') =>
+  useQuery({ queryKey: ['family', 'goals', scope], queryFn: () => api<Goal[]>(`/api/goals?scope=${scope}`) })
 export const useRequests = () =>
   useQuery({
     queryKey: ['family', 'requests'],

@@ -280,6 +280,22 @@ export const it = {
   'budget.noneBody': 'Fissa un tetto mensile per le categorie che vuoi tenere d’occhio, per esempio spesa o svago.',
   'budget.remove': 'Rimuovi budget',
   'budget.spentHint': 'Questo mese hai speso {amount}.',
+
+  'common.delete': 'Elimina',
+
+  'goal.edit': 'Modifica obiettivo',
+  'goal.withdraw': 'Preleva',
+  'goal.withdrawTitle': 'Preleva da {name}',
+  'goal.to': 'Sul conto',
+  'goal.delete': 'Elimina obiettivo',
+  'goal.deleteTitle': 'Eliminare “{name}”?',
+  'goal.deleteBody': 'L’obiettivo sparisce dall’elenco.',
+  'goal.notEmpty': 'Dentro ci sono ancora dei soldi: prelevali prima di eliminare l’obiettivo.',
+  'goal.insufficient': 'Nell’obiettivo non c’è tanto.',
+  'goal.perMonth': 'Per arrivarci: {amount} al mese',
+  'goal.overdue': 'scaduto',
+  'goal.personalTitle': 'I tuoi obiettivi',
+  'goal.personalNone': 'Nessun obiettivo personale. Un viaggio, un laptop, un fondo emergenze: scegli una cifra e una data, ti dico quanto mettere da parte al mese.',
 } as const
 
 export type Dict = Record<keyof typeof it, string>
