@@ -18,11 +18,11 @@ const balanceSql = `
   + coalesce((SELECT sum(t.amount) FROM transactions t
               WHERE t.transfer_account_id = a.id AND t.kind = 'transfer'), 0)`
 
-// conti personali di cui l'utente è (co)proprietario, senza archiviati né obiettivi
+// conti personali di cui l'utente è (co)proprietario, archiviati esclusi.
+// Ci sono anche i conti degli obiettivi personali: i soldi sono ancora suoi.
 export const myAccountsSql = `
   SELECT a.id FROM accounts a JOIN account_owners o ON o.account_id = a.id
-  WHERE a.scope = 'personal' AND a.archived = 0 AND o.user_id = :userId
-    AND a.id NOT IN (SELECT account_id FROM goals)`
+  WHERE a.scope = 'personal' AND a.archived = 0 AND o.user_id = :userId`
 
 const accessSql = `(a.scope = 'family' OR EXISTS (
   SELECT 1 FROM account_owners o WHERE o.account_id = a.id AND o.user_id = :userId))`
@@ -66,6 +66,13 @@ export function getAccount(db: DB, userId: number, id: number): AccountRow | und
 export function canAccessAccount(db: DB, userId: number, accountId: number): boolean {
   return !!db
     .prepare(`SELECT 1 FROM accounts a WHERE a.id = :id AND ${accessSql} AND a.id NOT IN (SELECT account_id FROM goals)`)
+    .get({ id: accountId, userId })
+}
+
+// un conto normale e personale di chi chiede, obiettivi esclusi
+export function ownsPersonalAccount(db: DB, userId: number, accountId: number): boolean {
+  return !!db
+    .prepare(`SELECT 1 FROM accounts a WHERE a.id = :id AND a.id IN (${myAccountsSql}) AND a.id NOT IN (SELECT account_id FROM goals)`)
     .get({ id: accountId, userId })
 }
 

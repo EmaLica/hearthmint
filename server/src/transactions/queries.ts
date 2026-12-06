@@ -44,8 +44,10 @@ export function rawTransaction(db: DB, id: string): Transaction | undefined {
 
 export type ListFilter = { month?: string; accountId?: number; categoryId?: number; q?: string; limit?: number }
 
-// un trasferimento verso un conto di famiglia lo vede solo chi può vedere il conto di partenza
-const visibleSql = `(t.account_id IN (${accessibleAccountsSql})
+// un trasferimento verso un conto di famiglia lo vede solo chi può vedere il conto di partenza,
+// e un prelievo da un obiettivo solo chi lo riceve
+const visibleSql = `((t.account_id IN (${accessibleAccountsSql})
+      AND NOT (t.kind = 'transfer' AND t.account_id IN (SELECT account_id FROM goals)))
   OR (t.transfer_account_id IN (${accessibleAccountsSql})
       AND t.transfer_account_id NOT IN (SELECT id FROM accounts WHERE scope = 'family')))`
 

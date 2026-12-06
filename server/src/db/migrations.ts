@@ -199,4 +199,8 @@ CREATE TABLE budgets (
 );
 `
 
-export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets]
+const personalGoals = `
+ALTER TABLE goals ADD COLUMN scope TEXT NOT NULL DEFAULT 'family' CHECK (scope IN ('family', 'personal'));
+`
+
+export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals]
