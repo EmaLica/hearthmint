@@ -7,7 +7,7 @@ export type TransactionKind = (typeof transactionKinds)[number]
 export type AccountKind = (typeof accountKinds)[number]
 
 const cents = z.number().int().positive().max(1_000_000_000_00)
-const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+export const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
 
 export const transactionInput = z
   .object({
@@ -39,6 +39,19 @@ export const categoryInput = z.object({
   kind: z.enum(['expense', 'income']),
   icon: z.string().max(32).optional(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+})
+
+export const assetKinds = ['property', 'investment', 'vehicle', 'valuables', 'other', 'mortgage', 'loan', 'debt'] as const
+export type AssetKind = (typeof assetKinds)[number]
+
+// mutui, prestiti e debiti si sottraggono dal patrimonio
+export const isDebtKind = (kind: AssetKind) => kind === 'mortgage' || kind === 'loan' || kind === 'debt'
+
+export const assetInput = z.object({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(assetKinds),
+  value: cents,
+  date: isoDate.optional(),
 })
 
 export type TransactionInput = z.infer<typeof transactionInput>
