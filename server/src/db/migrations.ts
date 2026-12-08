@@ -203,4 +203,23 @@ const personalGoals = `
 ALTER TABLE goals ADD COLUMN scope TEXT NOT NULL DEFAULT 'family' CHECK (scope IN ('family', 'personal'));
 `
 
-export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals]
+const assets = `
+CREATE TABLE assets (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('property', 'investment', 'vehicle', 'valuables', 'other', 'mortgage', 'loan', 'debt')),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE asset_values (
+  asset_id INTEGER NOT NULL REFERENCES assets (id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  value INTEGER NOT NULL CHECK (value > 0),
+  PRIMARY KEY (asset_id, date)
+);
+
+CREATE INDEX assets_user ON assets (user_id);
+`
+
+export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals, assets]

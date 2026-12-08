@@ -4,6 +4,7 @@ import type { DB } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import { listTransactions } from '../transactions/queries.ts'
 import { myAccountsSql } from '../accounts/queries.ts'
+import { assetsAt } from '../wealth/calc.ts'
 
 const myAccounts = myAccountsSql
 
@@ -61,6 +62,14 @@ export function summary(db: DB, userId: number, month: string) {
     return { month: m, value: running }
   })
 
+  // le voci manuali valgono quanto l'ultimo valore registrato entro fine mese (per il mese in corso, fino a oggi)
+  const today = todayLocal()
+  const withAssets = series.map((p) => {
+    const cutoff = `${p.month}-31` < today ? `${p.month}-31` : today
+    return { month: p.month, value: p.value + assetsAt(db, userId, cutoff) }
+  })
+  const lastCutoff = `${month}-31` < today ? `${month}-31` : today
+
   const recent = listTransactions(db, userId, { limit: 8 })
 
   return {
@@ -70,7 +79,11 @@ export function summary(db: DB, userId: number, month: string) {
     net: current.income - current.expense,
     byCategory,
     cashflow,
-    netWorth: { current: series.at(-1)!.value, series },
+    netWorth: {
+      current: withAssets.at(-1)!.value,
+      series: withAssets,
+      parts: { accounts: series.at(-1)!.value, assets: assetsAt(db, userId, lastCutoff) },
+    },
     recent,
   }
 }
