@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { AccountInput } from '@hearthmint/shared'
+import type { AccountInput, AssetKind } from '@hearthmint/shared'
 import { api } from './api.ts'
 
 export type Account = {
@@ -60,12 +60,29 @@ export type Summary = {
   net: number
   byCategory: { categoryId: number; name: string; color: string; amount: number }[]
   cashflow: { month: string; income: number; expense: number }[]
-  netWorth: { current: number; series: { month: string; value: number }[] }
+  netWorth: { current: number; series: { month: string; value: number }[]; parts: { accounts: number; assets: number } }
   recent: Transaction[]
 }
 
 export type BudgetItem = { categoryId: number; name: string; color: string; icon: string; amount: number; spent: number }
 export type Budgets = { month: string; items: BudgetItem[]; otherSpent: number }
+
+export type Asset = {
+  id: number
+  name: string
+  kind: AssetKind
+  debt: boolean
+  value: number
+  updatedAt: string
+  history: { date: string; value: number }[]
+}
+
+export type Wealth = {
+  accounts: { id: number; name: string; kind: Account['kind']; balance: number }[]
+  goals: number
+  assets: Asset[]
+  totals: { accounts: number; goals: number; assets: number; total: number }
+}
 
 export type Member = { id: number; name: string; color: string; role: string }
 
@@ -85,12 +102,14 @@ export const useTransactions = (month: string, q = '') =>
 export const useBudgets = (month: string) =>
   useQuery({ queryKey: ['budgets', month], queryFn: () => api<Budgets>(`/api/budgets?month=${month}`) })
 
+export const useWealth = () => useQuery({ queryKey: ['wealth'], queryFn: () => api<Wealth>('/api/wealth') })
+
 export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () => api<PersonalPayment[]>('/api/payments') })
 
 export function useInvalidateMoney() {
   const qc = useQueryClient()
   return () =>
-    Promise.all(['accounts', 'summary', 'transactions', 'budgets'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    Promise.all(['accounts', 'summary', 'transactions', 'budgets', 'wealth'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
 }
 
 export function useRefreshPayments() {
