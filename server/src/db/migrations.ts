@@ -222,4 +222,8 @@ CREATE TABLE asset_values (
 CREATE INDEX assets_user ON assets (user_id);
 `
 
-export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals, assets]
+const sharing = `
+ALTER TABLE users ADD COLUMN share_mode TEXT NOT NULL DEFAULT 'none' CHECK (share_mode IN ('none', 'total', 'detail'));
+`
+
+export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals, assets, sharing]
