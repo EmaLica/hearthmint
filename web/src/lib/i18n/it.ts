@@ -23,7 +23,7 @@ export const it = {
   'admin.lastSeen': 'ultimo accesso {when}',
   'admin.never': 'mai entrato',
   'admin.you': 'tu',
-  'admin.privacy': 'Qui vedi solo chi c’è e quando è entrato. Conti e movimenti di ognuno restano privati, anche per te.',
+  'admin.privacy': 'Qui vedi solo chi c’è e quando è entrato. Conti e movimenti di ognuno restano privati, anche per te. Il patrimonio lo vedi solo se chi lo possiede sceglie di condividerlo.',
   'admin.newInvite': 'Nuovo invito',
   'admin.name': 'Nome',
   'admin.create': 'Crea link',
@@ -324,6 +324,17 @@ export const it = {
   'wealth.kind.mortgage': 'Mutuo',
   'wealth.kind.loan': 'Prestito',
   'wealth.kind.debt': 'Altro debito',
+
+  'sharing.title': 'Condivisione con la famiglia',
+  'sharing.none': 'Privato',
+  'sharing.total': 'Solo totale',
+  'sharing.detail': 'Dettaglio',
+  'sharing.noneHint': 'Nessuno vede il tuo patrimonio.',
+  'sharing.totalHint': 'Gli altri vedono solo la cifra totale del tuo patrimonio.',
+  'sharing.detailHint': 'Gli altri vedono i tuoi conti e le voci con il loro valore. Movimenti e budget restano sempre privati.',
+  'sharing.familyTitle': 'Patrimonio condiviso',
+  'sharing.totalOnly': 'solo totale',
+  'sharing.withDetail': 'con dettaglio',
 } as const
 
 export type Dict = Record<keyof typeof it, string>

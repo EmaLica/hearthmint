@@ -84,6 +84,17 @@ export type Wealth = {
   totals: { accounts: number; goals: number; assets: number; total: number }
 }
 
+export type ShareMode = 'none' | 'total' | 'detail'
+
+export type SharedWealth = {
+  user: { id: number; name: string; color: string }
+  mode: Exclude<ShareMode, 'none'>
+  total: number
+  accounts?: { name: string; kind: Account['kind']; balance: number }[]
+  goals?: number
+  assets?: { name: string; kind: AssetKind; debt: boolean; value: number }[]
+}
+
 export type Member = { id: number; name: string; color: string; role: string }
 
 export const useAccounts = () => useQuery({ queryKey: ['accounts'], queryFn: () => api<Account[]>('/api/accounts') })
@@ -103,6 +114,9 @@ export const useBudgets = (month: string) =>
   useQuery({ queryKey: ['budgets', month], queryFn: () => api<Budgets>(`/api/budgets?month=${month}`) })
 
 export const useWealth = () => useQuery({ queryKey: ['wealth'], queryFn: () => api<Wealth>('/api/wealth') })
+
+export const useSharing = () => useQuery({ queryKey: ['wealth', 'sharing'], queryFn: () => api<{ mode: ShareMode }>('/api/wealth/sharing') })
+export const useSharedWealth = () => useQuery({ queryKey: ['wealth', 'family'], queryFn: () => api<SharedWealth[]>('/api/wealth/family') })
 
 export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () => api<PersonalPayment[]>('/api/payments') })
 

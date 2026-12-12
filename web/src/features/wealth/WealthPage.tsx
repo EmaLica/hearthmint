@@ -14,6 +14,7 @@ import { MoneyField } from '../../ui/MoneyField.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
+import { SharingCard } from './SharingCard.tsx'
 import s from './Wealth.module.css'
 
 const icons = {
@@ -233,6 +234,8 @@ export function WealthPage() {
             </div>
           ) : null}
         </Card>
+
+        <SharingCard />
       </div>
       {editing ? <AssetSheet key={editing === 'new' ? 'new' : editing.id} asset={editing} onClose={() => setEditing(null)} /> : null}
     </>

@@ -13,6 +13,7 @@ import { NewAccountSheet } from '../accounts/NewAccountSheet.tsx'
 import { AccountSheet } from '../accounts/AccountSheet.tsx'
 import type { Account } from '../../lib/queries.ts'
 import { FamilyHeader } from './FamilyHeader.tsx'
+import { SharedWealth } from './SharedWealth.tsx'
 import { daysUntil, dueLabel, kindIcon } from './util.ts'
 import s from './family.module.css'
 import tx from '../transactions/Transactions.module.css'
@@ -194,6 +195,7 @@ export function FamilyHome({ me }: { me: Me }) {
             <p className="muted">{t('goal.none')}</p>
           )}
         </Card>
+        <SharedWealth className={s.span12} />
       </div>
       <NewAccountSheet open={newAccount} onOpenChange={setNewAccount} me={me} family />
       <AccountSheet account={editing} onClose={() => setEditing(null)} />

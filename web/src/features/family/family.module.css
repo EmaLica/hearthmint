@@ -338,3 +338,45 @@
 .linkish:hover {
   color: var(--text);
 }
+
+.sharedRow {
+  display: block !important;
+  padding: 0 !important;
+}
+
+.sharedDetails summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.sharedDetails summary::-webkit-details-marker {
+  display: none;
+}
+
+.sharedLines {
+  list-style: none;
+  margin: 0 0 var(--space-3) 40px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.sharedLines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sharedLines em {
+  font-style: normal;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
