@@ -46,6 +46,16 @@
   width: 100%;
 }
 
+@media (pointer: coarse) {
+  .sm {
+    height: 40px;
+  }
+
+  .md {
+    height: 44px;
+  }
+}
+
 .primary {
   background: var(--accent);
   color: var(--on-accent);
