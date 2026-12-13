@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { NavLink } from 'react-router'
 import { todayLocal, lastMonths } from '@hearthmint/shared'
 import { useFormat } from '../lib/format.ts'
 import { useT } from '../lib/i18n/index.ts'
+import { TabNav } from './TabNav.tsx'
 import s from './PersonalHeader.module.css'
 
 export function shiftMonth(month: string, by: number) {
@@ -13,17 +13,18 @@ export function shiftMonth(month: string, by: number) {
 }
 
 export function MonthPicker({ month, onChange }: { month: string; onChange: (m: string) => void }) {
+  const t = useT()
   const f = useFormat()
   const current = todayLocal().slice(0, 7)
   return (
     <div className={s.month}>
-      <button type="button" aria-label="Mese precedente" onClick={() => onChange(shiftMonth(month, -1))}>
+      <button type="button" aria-label={t('month.prev')} onClick={() => onChange(shiftMonth(month, -1))}>
         <ChevronLeft size={16} />
       </button>
       <span>{f.month(month, 'long')}</span>
       <button
         type="button"
-        aria-label="Mese successivo"
+        aria-label={t('month.next')}
         disabled={month >= current}
         onClick={() => onChange(shiftMonth(month, 1))}
       >
@@ -46,13 +47,7 @@ export function PersonalHeader({ month, onMonth }: { month?: string; onMonth?: (
   ]
   return (
     <div className={s.header}>
-      <nav className={s.links}>
-        {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end className={({ isActive }) => (isActive ? `${s.link} ${s.active}` : s.link)}>
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
+      <TabNav links={links} label={t('nav.sections')} />
       {month && onMonth ? <MonthPicker month={month} onChange={onMonth} /> : null}
     </div>
   )

@@ -1,7 +1,7 @@
-import { NavLink } from 'react-router'
 import { useT } from '../../lib/i18n/index.ts'
 import { MonthPicker } from '../PersonalHeader.tsx'
-import s from '../PersonalHeader.module.css'
+import { TabNav } from '../TabNav.tsx'
+import header from '../PersonalHeader.module.css'
 
 export function FamilyHeader({ month, onMonth }: { month?: string; onMonth?: (m: string) => void }) {
   const t = useT()
@@ -12,14 +12,8 @@ export function FamilyHeader({ month, onMonth }: { month?: string; onMonth?: (m:
     { to: '/home/requests', label: t('family.requests') },
   ]
   return (
-    <div className={s.header}>
-      <nav className={s.links}>
-        {links.map((l) => (
-          <NavLink key={l.to} to={l.to} end className={({ isActive }) => (isActive ? `${s.link} ${s.active}` : s.link)}>
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
+    <div className={header.header}>
+      <TabNav links={links} label={t('nav.sections')} />
       {month && onMonth ? <MonthPicker month={month} onChange={onMonth} /> : null}
     </div>
   )

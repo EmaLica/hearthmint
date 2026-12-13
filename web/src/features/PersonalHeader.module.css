@@ -10,11 +10,21 @@
 .links {
   display: flex;
   gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.links::-webkit-scrollbar {
+  display: none;
 }
 
 .link {
   position: relative;
-  padding: var(--space-1) 0;
+  flex: none;
+  padding: var(--space-2) 0 var(--space-3);
+  white-space: nowrap;
   font-weight: 550;
   color: var(--text-faint);
   transition: color var(--dur-fast) ease;
@@ -33,7 +43,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -4px;
+  bottom: 0;
   height: 2px;
   border-radius: 1px;
   background: var(--accent);
@@ -56,8 +66,8 @@
 .month button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-raised);
@@ -67,4 +77,30 @@
 .month button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+@media (pointer: coarse) {
+  .month button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .link {
+    padding-block: var(--space-3);
+  }
+}
+
+@media (max-width: 650px) {
+  .header {
+    margin-bottom: var(--space-4);
+  }
+
+  .links {
+    width: 100%;
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
+    max-width: none;
+    width: calc(100% + var(--space-4) * 2);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
 }
