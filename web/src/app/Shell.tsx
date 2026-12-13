@@ -91,7 +91,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
             <Mark size={22} />
             <span>{me.household.name}</span>
           </div>
-          <nav className={s.tabs} aria-label="Sezioni">
+          <nav className={s.tabs} aria-label={t('nav.sections')}>
             {tabs.map((tab) =>
               tab.soon ? (
                 <span key={tab.to} className={s.tab} aria-disabled title={t('common.soon')}>
@@ -186,7 +186,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       ) : null}
 
-      <nav className={s.bottom} aria-label="Sezioni">
+      <nav className={s.bottom} aria-label={t('nav.sections')}>
         {tabs.map((tab) => {
           const Icon = tab.icon
           return tab.soon ? (

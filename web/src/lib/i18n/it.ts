@@ -335,6 +335,11 @@ export const it = {
   'sharing.familyTitle': 'Patrimonio condiviso',
   'sharing.totalOnly': 'solo totale',
   'sharing.withDetail': 'con dettaglio',
+
+  'common.close': 'Chiudi',
+  'nav.sections': 'Sezioni',
+  'month.prev': 'Mese precedente',
+  'month.next': 'Mese successivo',
 } as const
 
 export type Dict = Record<keyof typeof it, string>

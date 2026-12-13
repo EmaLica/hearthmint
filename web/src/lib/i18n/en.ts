@@ -327,4 +327,9 @@ export const en: Dict = {
   'sharing.familyTitle': 'Shared net worth',
   'sharing.totalOnly': 'total only',
   'sharing.withDetail': 'with detail',
+
+  'common.close': 'Close',
+  'nav.sections': 'Sections',
+  'month.prev': 'Previous month',
+  'month.next': 'Next month',
 }

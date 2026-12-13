@@ -42,18 +42,20 @@ export const Field = forwardRef<HTMLInputElement, Props>(function Field(
 
 export function Segmented<T extends string>({
   label,
+  hideLabel,
   value,
   options,
   onChange,
 }: {
   label: string
+  hideLabel?: boolean
   value: T
   options: { value: T; label: string }[]
   onChange: (v: T) => void
 }) {
   return (
     <div className={s.field}>
-      <span className={s.label}>{label}</span>
+      <span className={hideLabel ? 'visually-hidden' : s.label}>{label}</span>
       <div className={s.segmented} role="radiogroup" aria-label={label}>
         {options.map((o) => (
           <button

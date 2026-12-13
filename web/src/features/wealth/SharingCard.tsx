@@ -22,6 +22,7 @@ export function SharingCard() {
     <Card title={t('sharing.title')}>
       <Segmented
         label={t('sharing.title')}
+        hideLabel
         value={mode}
         onChange={(m) => change.mutate(m)}
         options={modes.map((m) => ({ value: m, label: t(`sharing.${m}` as Key) }))}
