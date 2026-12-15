@@ -6,6 +6,7 @@ import { Mark } from '../features/auth/AuthLayout.tsx'
 import { LocaleContext, useT } from '../lib/i18n/index.ts'
 import type { Me } from '../lib/api.ts'
 import { useSessionActions } from './session.ts'
+import { ConfirmSheet } from '../ui/ConfirmSheet.tsx'
 import { QuickAdd } from '../features/quick-add/QuickAdd.tsx'
 import { useBackgroundSync } from '../features/quick-add/sync.ts'
 import { currentSubscription, disablePush, enablePush, pushSupported } from '../lib/push.ts'
@@ -40,6 +41,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null)
   const { waiting, stuck, discard } = useBackgroundSync()
   const [pushOn, setPushOn] = useState(false)
+  const [discarding, setDiscarding] = useState(false)
 
   useEffect(() => {
     currentSubscription().then((s) => setPushOn(!!s)).catch(() => {})
@@ -117,7 +119,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               type="button"
               className={s.pending}
               title={t('quick.stuck', { n: stuck })}
-              onClick={() => window.confirm(t('quick.stuckConfirm', { n: stuck })) && discard()}
+              onClick={() => setDiscarding(true)}
             >
               <span>{t('quick.stuck', { n: stuck })}</span>
             </button>
@@ -178,6 +180,18 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
         open={adding}
         onOpenChange={setAdding}
         onSaved={(where) => setToast(t(where === 'sent' ? 'quick.saved' : 'quick.savedOffline'))}
+      />
+
+      <ConfirmSheet
+        open={discarding}
+        title={t('quick.stuck', { n: stuck })}
+        body={t('quick.stuckConfirm', { n: stuck })}
+        confirmLabel={t('common.delete')}
+        onConfirm={() => {
+          discard()
+          setDiscarding(false)
+        }}
+        onClose={() => setDiscarding(false)}
       />
 
       {toast ? (

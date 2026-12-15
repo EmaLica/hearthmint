@@ -7,6 +7,7 @@ import { useT, type Key } from '../../lib/i18n/index.ts'
 import { useAccounts, useCategories, usePayments, useRefreshPayments, type PersonalPayment } from '../../lib/queries.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
+import { ConfirmSheet } from '../../ui/ConfirmSheet.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
@@ -187,6 +188,8 @@ export function PaymentsPage() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<PersonalPayment | null>(null)
   const [paying, setPaying] = useState<PersonalPayment | null>(null)
+  const [archiving, setArchiving] = useState<PersonalPayment | null>(null)
+  const [busy, setBusy] = useState(false)
   const rows = (payments.data ?? []).filter((p) => (view === 'recurring') === (p.recurrence !== 'none'))
   const dueStatus = (date: string) => {
     const days = Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(`${todayLocal()}T00:00:00`).getTime()) / 86_400_000)
@@ -194,9 +197,14 @@ export function PaymentsPage() {
   }
 
   async function archive(payment: PersonalPayment) {
-    if (!window.confirm(t('payment.archiveConfirm', { name: payment.name }))) return
-    await api(`/api/payments/${payment.id}`, { method: 'DELETE' })
-    await refresh()
+    setBusy(true)
+    try {
+      await api(`/api/payments/${payment.id}`, { method: 'DELETE' })
+      await refresh()
+      setArchiving(null)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -222,7 +230,7 @@ export function PaymentsPage() {
                   <span className={`num ${s.amount}`}>{f.money(p.occurrenceAmount)}</span>
                   {p.status === 'pending' ? <Button size="sm" variant="primary" onClick={() => setPaying(p)}>{t('payment.confirm')}</Button> : <span className={s.paid}>{t('payment.paid')}</span>}
                   <Button size="sm" variant="ghost" onClick={() => setEditing(p)}>{t('payment.edit')}</Button>
-                  <Button size="sm" variant="ghost" aria-label={t('payment.archive')} onClick={() => archive(p)}><Trash2 size={14} /></Button>
+                  <Button size="sm" variant="ghost" aria-label={t('payment.archive')} onClick={() => setArchiving(p)}><Trash2 size={14} /></Button>
                 </li>
               ))}
             </ul>
@@ -232,6 +240,14 @@ export function PaymentsPage() {
       {adding ? <PaymentForm key={view} defaultRecurrence={view === 'single' ? 'none' : 'monthly'} onClose={() => setAdding(false)} /> : null}
       {editing ? <PaymentForm payment={editing} defaultRecurrence={editing.recurrence} onClose={() => setEditing(null)} /> : null}
       <PayForm payment={paying} onClose={() => setPaying(null)} />
+      <ConfirmSheet
+        open={!!archiving}
+        title={archiving ? t('payment.archiveConfirm', { name: archiving.name }) : ''}
+        confirmLabel={t('payment.archive')}
+        busy={busy}
+        onConfirm={() => archiving && archive(archiving)}
+        onClose={() => setArchiving(null)}
+      />
     </>
   )
 }
