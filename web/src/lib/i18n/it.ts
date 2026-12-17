@@ -340,6 +340,10 @@ export const it = {
   'nav.sections': 'Sezioni',
   'month.prev': 'Mese precedente',
   'month.next': 'Mese successivo',
+
+  'dashboard.parts': 'Conti {accounts} · altri beni {assets}',
+  'dashboard.upcoming': 'Prossimi pagamenti',
+  'budget.nudge': 'Fissa un tetto mensile per le categorie che vuoi tenere d’occhio.',
 } as const
 
 export type Dict = Record<keyof typeof it, string>

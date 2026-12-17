@@ -11,19 +11,8 @@ import { MoneyField } from '../../ui/MoneyField.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
+import { levelOf, paceOf } from './level.ts'
 import s from './Budget.module.css'
-
-type Level = 'ok' | 'warn' | 'over'
-
-const levelOf = (spent: number, amount: number): Level => (spent > amount ? 'over' : spent >= amount * 0.85 ? 'warn' : 'ok')
-
-// quanto del mese è passato, solo per il mese corrente
-function paceOf(month: string) {
-  const today = todayLocal()
-  if (month !== today.slice(0, 7)) return null
-  const [y, m, d] = today.split('-').map(Number) as [number, number, number]
-  return d / new Date(y, m, 0).getDate()
-}
 
 function Bar({ label, spent, amount, pace }: { label: string; spent: number; amount: number; pace: number | null }) {
   return (
@@ -171,7 +160,7 @@ export function BudgetPage() {
         <Card
           title={t('budget.title')}
           action={
-            canAdd ? (
+            canAdd && items.length ? (
               <Button size="sm" onClick={() => setEditing('new')}>
                 <Plus size={14} />
                 {t('budget.new')}

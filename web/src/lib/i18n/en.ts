@@ -332,4 +332,8 @@ export const en: Dict = {
   'nav.sections': 'Sections',
   'month.prev': 'Previous month',
   'month.next': 'Next month',
+
+  'dashboard.parts': 'Accounts {accounts} · other assets {assets}',
+  'dashboard.upcoming': 'Upcoming payments',
+  'budget.nudge': 'Set a monthly cap for the categories you want to watch.',
 }

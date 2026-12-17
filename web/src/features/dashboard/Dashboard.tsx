@@ -10,9 +10,11 @@ import { AreaChart } from '../../charts/AreaChart.tsx'
 import { PairBars } from '../../charts/PairBars.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Button } from '../../ui/Button.tsx'
+import { ErrorState } from '../../ui/ErrorState.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { TransactionRow } from '../transactions/TransactionRow.tsx'
 import { NewAccountSheet } from '../accounts/NewAccountSheet.tsx'
+import { BudgetWidget, GoalsWidget, PaymentsWidget } from './Widgets.tsx'
 import tx from '../transactions/Transactions.module.css'
 import s from './Dashboard.module.css'
 
@@ -29,6 +31,15 @@ export function Dashboard({ me }: { me: Me }) {
   const accMap = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.id, a])), [accounts.data])
 
   if (summary.isLoading || accounts.isLoading) return <div className={s.skeleton} />
+
+  if (summary.isError || accounts.isError) {
+    return (
+      <>
+        <PersonalHeader />
+        <ErrorState onRetry={() => void Promise.all([summary.refetch(), accounts.refetch()])} />
+      </>
+    )
+  }
 
   if (!accounts.data?.length) {
     return (
@@ -72,6 +83,11 @@ export function Dashboard({ me }: { me: Me }) {
             </span>
           </div>
           <div className={`num ${s.big}`}>{f.money(data.netWorth.current)}</div>
+          {data.netWorth.parts.assets !== 0 ? (
+            <p className={s.parts}>
+              {t('dashboard.parts', { accounts: f.money(data.netWorth.parts.accounts), assets: f.money(data.netWorth.parts.assets) })}
+            </p>
+          ) : null}
           <AreaChart
             data={series.map((p) => ({ label: f.month(p.month), value: p.value }))}
             format={(v) => f.money(v)}
@@ -137,6 +153,10 @@ export function Dashboard({ me }: { me: Me }) {
           </ul>
           {!data.recent.length ? <p className="muted">{t('tx.empty')}</p> : null}
         </Card>
+
+        <BudgetWidget month={month} />
+        <PaymentsWidget />
+        <GoalsWidget />
 
         <Card title={t('dashboard.cashflow')} className={s.flow}>
           <PairBars

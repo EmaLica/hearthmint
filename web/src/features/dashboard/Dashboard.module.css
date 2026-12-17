@@ -38,6 +38,80 @@
   grid-column: span 12;
 }
 
+.widget {
+  grid-column: span 4;
+}
+
+.level_ok {
+  background: var(--accent);
+}
+
+.level_warn {
+  background: var(--ember);
+}
+
+.level_over {
+  background: var(--negative);
+}
+
+.mini {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mini li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.miniMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.miniMain strong {
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.miniMain span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.miniMain .soon {
+  color: var(--ember);
+}
+
+.miniMain .late {
+  color: var(--negative);
+}
+
+.nudge {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.parts {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+}
+
 .heroTop {
   display: flex;
   align-items: center;
@@ -188,6 +262,7 @@
   .stats,
   .cats,
   .recent,
+  .widget,
   .flow {
     grid-column: span 12;
   }

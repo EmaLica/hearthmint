@@ -11,6 +11,7 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
+import { daysToDue } from './due.ts'
 import s from './Payments.module.css'
 
 type Recurrence = PersonalPayment['recurrence']
@@ -192,7 +193,7 @@ export function PaymentsPage() {
   const [busy, setBusy] = useState(false)
   const rows = (payments.data ?? []).filter((p) => (view === 'recurring') === (p.recurrence !== 'none'))
   const dueStatus = (date: string) => {
-    const days = Math.round((new Date(`${date}T00:00:00`).getTime() - new Date(`${todayLocal()}T00:00:00`).getTime()) / 86_400_000)
+    const days = daysToDue(date)
     return days < 0 ? t('payment.overdue', { n: Math.abs(days) }) : days === 0 ? t('payment.dueToday') : t('payment.upcoming')
   }
 
