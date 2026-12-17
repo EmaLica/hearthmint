@@ -260,6 +260,50 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
     addReq.run(sara, giulia, 2500, 'Gita di classe', acc0(sara), 'pending', now, null)
     addReq.run(luca, marco, 6000, 'Libri università', acc0(luca), 'pending', now, null)
     addReq.run(sara, marco, 1500, 'Regalo per Giulia', acc0(sara), 'approved', now, now)
+
+    // pianificazione personale di Marco e Giulia
+    const addBudget = db.prepare('INSERT INTO budgets (user_id, category_id, amount) VALUES (?, ?, ?)')
+    for (const [cat, amount] of [['Spesa', 45000], ['Carburante', 18000], ['Fuori casa', 12000], ['Bollette', 20000]] as const) {
+      addBudget.run(marco, catOf(marco, cat), amount)
+    }
+    addBudget.run(giulia, catOf(giulia, 'Spesa'), 40000)
+    addBudget.run(giulia, catOf(giulia, 'Shopping'), 15000)
+
+    const laptop = Number(addAccount.run('Portatile nuovo', 'savings', 'personal', 0, now).lastInsertRowid)
+    addOwner.run(laptop, marco)
+    db.prepare(`INSERT INTO goals (name, target, due_date, account_id, created_by, created_at, scope) VALUES (?, ?, ?, ?, ?, ?, 'personal')`)
+      .run('Portatile nuovo', 160000, addMonths(today, 4, 1), laptop, marco, now)
+    for (const [amount, ago] of [[30000, 45], [20000, 20]] as const) {
+      addTx.run(randomUUID(), acc0(marco), marco, 'transfer', amount, null, soon(-ago), 'Portatile nuovo', laptop, now, now)
+    }
+
+    const addAsset = db.prepare('INSERT INTO assets (user_id, name, kind, created_at) VALUES (?, ?, ?, ?)')
+    const addValue = db.prepare('INSERT INTO asset_values (asset_id, date, value) VALUES (?, ?, ?)')
+    const value = (assetId: number | bigint, entries: [number, number][]) => {
+      for (const [monthsAgo, amount] of entries) addValue.run(assetId, addMonths(today, -monthsAgo, 1), amount)
+    }
+    value(addAsset.run(marco, 'Appartamento', 'property', now).lastInsertRowid, [[5, 19500000], [1, 19800000]])
+    value(addAsset.run(marco, 'Mutuo', 'mortgage', now).lastInsertRowid, [[5, 11200000], [3, 11050000], [1, 10900000]])
+    value(addAsset.run(marco, 'ETF azionario', 'investment', now).lastInsertRowid, [[5, 1200000], [3, 1290000], [1, 1350000]])
+    value(addAsset.run(giulia, 'Fondo pensione', 'investment', now).lastInsertRowid, [[4, 850000], [0, 910000]])
+    db.prepare('UPDATE users SET share_mode = ? WHERE id = ?').run('total', marco)
+    db.prepare('UPDATE users SET share_mode = ? WHERE id = ?').run('detail', giulia)
+
+    const addPayment = db.prepare(
+      `INSERT INTO personal_payments (user_id, name, amount, due_date, recurrence, anchor_day, booking_mode, account_id, category_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'on_payment', ?, ?, ?, ?)`,
+    )
+    const addOccurrence = db.prepare(
+      `INSERT INTO personal_payment_occurrences (payment_id, due_date, amount, status, created_at) VALUES (?, ?, ?, 'pending', ?)`,
+    )
+    for (const [uid, name, amount, due, rec] of [
+      [marco, 'Rata università Luca', 85000, soon(9), 'quarterly'],
+      [marco, 'Assicurazione moto', 23000, soon(32), 'annual'],
+      [giulia, 'Corso di inglese', 18000, soon(3), 'none'],
+    ] as const) {
+      const id = addPayment.run(uid, name, amount, due, rec, Number(due.slice(8, 10)), acc0(uid), null, now, now).lastInsertRowid
+      addOccurrence.run(id, due, amount, now)
+    }
   })
 }
 

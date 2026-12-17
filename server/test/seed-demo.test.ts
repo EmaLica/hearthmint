@@ -22,6 +22,18 @@ describe('demo seed', () => {
     expect(future).toBe(0)
   })
 
+  it('includes budgets, a personal goal, assets and planned payments', async () => {
+    const db = openDb(':memory:')
+    await seedDemo(db, { today: '2026-11-27' })
+    const count = (table: string, where = '1') =>
+      (db.prepare(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).get() as { n: number }).n
+    expect(count('budgets')).toBeGreaterThanOrEqual(4)
+    expect(count('goals', "scope = 'personal'")).toBe(1)
+    expect(count('assets')).toBeGreaterThanOrEqual(3)
+    expect(count('personal_payment_occurrences', "status = 'pending'")).toBeGreaterThanOrEqual(3)
+    expect(count('users', "share_mode != 'none'")).toBe(2)
+  })
+
   it('refuses to run on a database with users', async () => {
     const db = openDb(':memory:')
     await seedDemo(db, { today: '2026-11-27' })
