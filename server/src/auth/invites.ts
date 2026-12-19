@@ -71,7 +71,7 @@ export function inviteRoutes(db: DB) {
         locale,
       })
       const used = db
-        .prepare('UPDATE invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL')
+        .prepare('UPDATE invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND cancelled_at IS NULL')
         .run(new Date().toISOString(), user.id, invite.id)
       if (used.changes === 0) {
         db.prepare('DELETE FROM users WHERE id = ?').run(user.id)
