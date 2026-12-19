@@ -21,6 +21,7 @@ export const userColumns = 'u.id, u.name, u.username, u.role, u.locale, u.theme,
 
 export function createSession(db: DB, userId: number, userAgent: string | undefined, now = new Date()) {
   const token = randomToken()
+  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString())
   db.prepare(
     `INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at, user_agent)
      VALUES (?, ?, ?, ?, ?, ?)`,
