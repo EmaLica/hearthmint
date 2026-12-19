@@ -1,13 +1,12 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { addMonths, todayLocal } from '@hearthmint/shared'
+import { addMonths, isoDate, todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import { canAccessAccount } from '../accounts/queries.ts'
 import { insertTransaction } from '../transactions/queries.ts'
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const recurrences = ['none', 'monthly', 'quarterly', 'semiannual', 'annual'] as const
 const step: Record<(typeof recurrences)[number], number> = { none: 0, monthly: 1, quarterly: 3, semiannual: 6, annual: 12 }
 
@@ -58,6 +57,8 @@ export function listDeadlines(db: DB, includeDone = false): Deadline[] {
   return rows.map((r) => ({ ...r, done: !!r.done }))
 }
 
+const userExists = (db: DB, id: number) => !!db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)
+
 export function deadlineRoutes(db: DB) {
   const app = new Hono<AppEnv>()
   app.use(requireUser(db))
@@ -68,6 +69,7 @@ export function deadlineRoutes(db: DB) {
     const parsed = deadlineInput.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const d = parsed.data
+    if (d.responsibleId && !userExists(db, d.responsibleId)) return c.json({ error: 'unknown_user' }, 400)
     const { lastInsertRowid } = db
       .prepare(
         `INSERT INTO deadlines (name, amount, due_date, recurrence, anchor_day, kind, responsible_id, remind_days,
@@ -94,6 +96,7 @@ export function deadlineRoutes(db: DB) {
     const parsed = deadlineInput.partial().safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const d = { ...current, ...parsed.data }
+    if (parsed.data.responsibleId && !userExists(db, parsed.data.responsibleId)) return c.json({ error: 'unknown_user' }, 400)
     db.prepare(
       `UPDATE deadlines SET name = ?, amount = ?, due_date = ?, recurrence = ?, anchor_day = ?, kind = ?,
          responsible_id = ?, remind_days = ? WHERE id = ?`,

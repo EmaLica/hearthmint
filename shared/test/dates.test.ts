@@ -25,3 +25,20 @@ describe('addMonths', () => {
     expect(addMonths('2026-11-15', 3, 15)).toBe('2027-02-15')
   })
 })
+
+import { isRealDate } from '../src/dates.ts'
+
+describe('isRealDate', () => {
+  it('accepts real days, leap day included', () => {
+    expect(isRealDate('2026-11-30')).toBe(true)
+    expect(isRealDate('2028-02-29')).toBe(true)
+  })
+
+  it('rejects days that do not exist', () => {
+    expect(isRealDate('2026-02-31')).toBe(false)
+    expect(isRealDate('2027-02-29')).toBe(false)
+    expect(isRealDate('2026-04-31')).toBe(false)
+    expect(isRealDate('2026-13-01')).toBe(false)
+    expect(isRealDate('26-11-01')).toBe(false)
+  })
+})

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRealDate } from './dates.ts'
 
 export const transactionKinds = ['expense', 'income', 'transfer'] as const
 export const accountKinds = ['cash', 'checking', 'savings', 'investment', 'other'] as const
@@ -7,7 +8,7 @@ export type TransactionKind = (typeof transactionKinds)[number]
 export type AccountKind = (typeof accountKinds)[number]
 
 const cents = z.number().int().positive().max(1_000_000_000_00)
-export const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+export const isoDate = z.string().refine(isRealDate, 'invalid date')
 
 export const transactionInput = z
   .object({

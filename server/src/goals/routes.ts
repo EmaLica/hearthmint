@@ -1,14 +1,12 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { todayLocal } from '@hearthmint/shared'
+import { isoDate, todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import type { User } from '../auth/sessions.ts'
 import { accountBalance, canAccessAccount, ownsPersonalAccount } from '../accounts/queries.ts'
 import { insertTransaction, rawTransaction } from '../transactions/queries.ts'
-
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
 const goalInput = z.object({
   name: z.string().trim().min(1).max(60),

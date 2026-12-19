@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { addMonths, todayLocal } from '@hearthmint/shared'
+import { addMonths, isoDate, todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
@@ -16,7 +16,6 @@ const step: Record<(typeof recurrences)[number], number> = {
   semiannual: 6,
   annual: 12,
 }
-const isoDate = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
 const fields = {
   name: z.string().trim().min(1).max(80),
   amount: z.number().int().positive().max(100_000_000_000),

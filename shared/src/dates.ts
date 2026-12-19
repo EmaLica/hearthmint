@@ -1,5 +1,14 @@
 const pad = (n: number) => String(n).padStart(2, '0')
 
+// 2026-02-31 passa la regex ma non esiste
+export function isRealDate(value: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!m) return false
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const date = new Date(y, mo - 1, d)
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d
+}
+
 export function monthOf(date: string): string {
   return date.slice(0, 7)
 }
