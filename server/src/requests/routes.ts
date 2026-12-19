@@ -117,6 +117,14 @@ export function requestRoutes(db: DB, events: RequestEvents = {}) {
     if (!r || r.toId !== me) return c.json({ error: 'not_found' }, 404)
     if (!body.success) return c.json({ error: 'invalid' }, 400)
     if (!canAccessAccount(db, me, body.data.fromAccountId)) return c.json({ error: 'account_not_found' }, 404)
+    // il conto di chi ha chiesto può essere stato archiviato o lasciato nel frattempo
+    const stillTheirs = db
+      .prepare(
+        `SELECT 1 FROM accounts a JOIN account_owners o ON o.account_id = a.id
+         WHERE a.id = ? AND a.scope = 'personal' AND a.archived = 0 AND o.user_id = ?`,
+      )
+      .get(r.toAccountId, r.fromId)
+    if (!stillTheirs) return c.json({ error: 'recipient_account_gone' }, 409)
 
     const ok = tx(db, () => {
       const { changes } = db
