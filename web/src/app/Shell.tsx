@@ -201,14 +201,9 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
       ) : null}
 
       <nav className={s.bottom} aria-label={t('nav.sections')}>
-        {tabs.map((tab) => {
+        {tabs.filter((tab) => !tab.soon).map((tab) => {
           const Icon = tab.icon
-          return tab.soon ? (
-            <span key={tab.to} className={s.bottomTab} aria-disabled>
-              <Icon size={20} strokeWidth={1.75} />
-              <span>{tab.label}</span>
-            </span>
-          ) : (
+          return (
             <NavLink key={tab.to} to={tab.to} className={section === tab.to ? `${s.bottomTab} ${s.active}` : s.bottomTab}>
               <Icon size={20} strokeWidth={1.75} />
               <span>{tab.label}</span>
