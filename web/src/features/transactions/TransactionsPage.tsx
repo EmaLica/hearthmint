@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { todayLocal } from '@hearthmint/shared'
 import { useFormat } from '../../lib/format.ts'
 import { useT } from '../../lib/i18n/index.ts'
-import { useAccounts, useCategories, useTransactions, type Transaction } from '../../lib/queries.ts'
+import { TRANSACTION_LIMIT, useAccounts, useCategories, useTransactions, type Transaction } from '../../lib/queries.ts'
 import { Card } from '../../ui/Card.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { TransactionRow } from './TransactionRow.tsx'
@@ -57,6 +57,7 @@ export function TransactionsPage() {
             </section>
           )
         })}
+        {(list.data?.length ?? 0) >= TRANSACTION_LIMIT ? <p className={s.empty}>{t('tx.truncated', { n: TRANSACTION_LIMIT })}</p> : null}
         {!list.isLoading && !days.length ? <p className={s.empty}>{t('tx.empty')}</p> : null}
       </Card>
       <TransactionSheet tx={selected} onClose={() => setSelected(null)} />

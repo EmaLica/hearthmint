@@ -104,6 +104,9 @@ export const useMembers = () =>
   useQuery({ queryKey: ['members'], queryFn: () => api<Member[]>('/api/members'), staleTime: 300_000 })
 export const useSummary = (month: string) =>
   useQuery({ queryKey: ['summary', month], queryFn: () => api<Summary>(`/api/summary?month=${month}`) })
+// il server restituisce al massimo questi movimenti per richiesta
+export const TRANSACTION_LIMIT = 500
+
 export const useTransactions = (month: string, q = '') =>
   useQuery({
     queryKey: ['transactions', month, q],
