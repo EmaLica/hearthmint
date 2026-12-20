@@ -42,15 +42,15 @@
   grid-column: span 4;
 }
 
-.level_ok {
+.fill.level_ok {
   background: var(--accent);
 }
 
-.level_warn {
+.fill.level_warn {
   background: var(--ember);
 }
 
-.level_over {
+.fill.level_over {
   background: var(--negative);
 }
 
