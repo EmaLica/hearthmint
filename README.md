@@ -18,7 +18,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 
 ## What it does
 
-- **Private by default.** Each member has their own accounts and transactions. Other people in the family can't see them, the admin included.
+- **Private by default.** Each member has their own accounts and transactions. Other people in the family can't see them, the admin included. Net worth can be shared if you want to: not at all, total only, or with the list of accounts.
 - **Shared accounts.** An account can have more than one owner, for example a joint savings account for two parents.
 - **Fast to use.** Logging an expense takes three taps: amount, category, save. Your most used categories come first.
 - **Works offline.** Add an expense at the supermarket with no signal. It's saved on the phone and synced when you're back online.
@@ -27,6 +27,10 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **A shared space for the house.** House accounts everyone can see, expenses paid out of your own pocket marked "for the family" (others see the expense, never your account), and who paid what this month.
 - **Due dates.** Car tax, insurance, property tax, waste tax: add them once, set how often they repeat, and everyone gets a push notification a few days before. Mark one as paid and the next one is scheduled.
 - **Shared goals.** A holiday, a new sofa. Everyone puts money aside from their own account and sees who chipped in.
+- **Your own payments.** Tuition, a subscription, an insurance: add the amount and the date, choose whether it counts now or when you pay, and let it repeat monthly, quarterly, every six months or yearly.
+- **Budgets.** Set a monthly cap on the categories you care about and see how much is left, with a marker for how far into the month you are.
+- **Personal goals.** Put money aside for a laptop or a trip, see how much to save each month to get there in time, and take it back out if plans change.
+- **Assets and debts.** Add what doesn't sit in an account, like a flat, an ETF or a mortgage. Update the value when it changes and the net worth chart keeps the history.
 - **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
 - **Italian and English.**
