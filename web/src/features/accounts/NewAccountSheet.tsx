@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { parseAmount, accountKinds, type AccountKind } from '@hearthmint/shared'
+import { parseBalance, accountKinds, type AccountKind } from '@hearthmint/shared'
 import type { Me } from '../../lib/api.ts'
 import { useT, type Key } from '../../lib/i18n/index.ts'
 import { useCreateAccount, useMembers } from '../../lib/queries.ts'
@@ -27,15 +27,17 @@ export function NewAccountSheet({
   const [balance, setBalance] = useState('')
   const [owners, setOwners] = useState<number[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [balanceError, setBalanceError] = useState<string | null>(null)
   const [scope, setScope] = useState<'personal' | 'family'>(family ? 'family' : 'personal')
 
   const others = (members.data ?? []).filter((m) => m.id !== me.user.id)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    setBalanceError(null)
     if (!name.trim()) return setError(t('errors.required'))
-    const opening = balance.trim() ? parseAmount(balance, t.locale) : 0
-    if (opening === null) return setError(null)
+    const opening = balance.trim() ? parseBalance(balance, t.locale) : 0
+    if (opening === null) return setBalanceError(t('errors.amount'))
     await create.mutateAsync({ name: name.trim(), kind, scope, openingBalance: opening, ownerIds: scope === 'family' ? [] : owners })
     setName('')
     setBalance('')
@@ -66,6 +68,7 @@ export function NewAccountSheet({
           inputMode="decimal"
           placeholder="0,00"
           value={balance}
+          error={balanceError}
           onChange={(e) => setBalance(e.target.value)}
           className="num"
         />

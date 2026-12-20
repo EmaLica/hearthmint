@@ -336,4 +336,7 @@ export const en: Dict = {
   'dashboard.parts': 'Accounts {accounts} · other assets {assets}',
   'dashboard.upcoming': 'Upcoming payments',
   'budget.nudge': 'Set a monthly cap for the categories you want to watch.',
+
+  'errors.amount': 'Invalid amount.',
+  'tx.truncated': 'Showing at most {n}: search the notes or pick another month to narrow it down.',
 }

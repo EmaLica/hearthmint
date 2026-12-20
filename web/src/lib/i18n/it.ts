@@ -344,6 +344,9 @@ export const it = {
   'dashboard.parts': 'Conti {accounts} · altri beni {assets}',
   'dashboard.upcoming': 'Prossimi pagamenti',
   'budget.nudge': 'Fissa un tetto mensile per le categorie che vuoi tenere d’occhio.',
+
+  'errors.amount': 'Importo non valido.',
+  'tx.truncated': 'Ne vedi al massimo {n}: cerca nelle note o scegli un altro mese per restringere.',
 } as const
 
 export type Dict = Record<keyof typeof it, string>
