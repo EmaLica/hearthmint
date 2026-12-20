@@ -282,10 +282,10 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
     const value = (assetId: number | bigint, entries: [number, number][]) => {
       for (const [monthsAgo, amount] of entries) addValue.run(assetId, addMonths(today, -monthsAgo, 1), amount)
     }
-    value(addAsset.run(marco, 'Appartamento', 'property', now).lastInsertRowid, [[5, 19500000], [1, 19800000]])
-    value(addAsset.run(marco, 'Mutuo', 'mortgage', now).lastInsertRowid, [[5, 11200000], [3, 11050000], [1, 10900000]])
-    value(addAsset.run(marco, 'ETF azionario', 'investment', now).lastInsertRowid, [[5, 1200000], [3, 1290000], [1, 1350000]])
-    value(addAsset.run(giulia, 'Fondo pensione', 'investment', now).lastInsertRowid, [[4, 850000], [0, 910000]])
+    value(addAsset.run(marco, 'Appartamento', 'property', now).lastInsertRowid, [[11, 19000000], [6, 19500000], [1, 19800000]])
+    value(addAsset.run(marco, 'Mutuo', 'mortgage', now).lastInsertRowid, [[11, 11600000], [8, 11450000], [5, 11200000], [3, 11050000], [1, 10900000]])
+    value(addAsset.run(marco, 'ETF azionario', 'investment', now).lastInsertRowid, [[11, 950000], [8, 1100000], [5, 1200000], [3, 1290000], [1, 1350000]])
+    value(addAsset.run(giulia, 'Fondo pensione', 'investment', now).lastInsertRowid, [[10, 780000], [4, 850000], [0, 910000]])
     db.prepare('UPDATE users SET share_mode = ? WHERE id = ?').run('total', marco)
     db.prepare('UPDATE users SET share_mode = ? WHERE id = ?').run('detail', giulia)
 
