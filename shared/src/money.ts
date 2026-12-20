@@ -11,7 +11,7 @@ function groupedInt(s: string, sep: string): string | null {
 }
 
 // Accetta sia "1.234,56" che "1,234.56": l'ultimo separatore con 1-2 cifre dopo è il decimale.
-export function parseAmount(input: string, _locale: Locale): number | null {
+export function parseAmount(input: string, locale: Locale): number | null {
   const s = input.trim().replace(/\s/g, '')
   if (!/^[\d.,]+$/.test(s)) return null
 
@@ -35,6 +35,8 @@ export function parseAmount(input: string, _locale: Locale): number | null {
       }
     } else {
       if (s.includes(other)) return null
+      // con tre cifre dopo il separatore decimale della lingua non è un importo valido, non un migliaio
+      if (sep === (locale === 'it' ? ',' : '.')) return null
       const g = groupedInt(s, sep)
       if (g === null) return null
       intPart = g
@@ -44,6 +46,16 @@ export function parseAmount(input: string, _locale: Locale): number | null {
   if (!/^\d+$/.test(intPart) || !/^\d{0,2}$/.test(decPart)) return null
   const cents = Number(intPart) * 100 + Number(decPart.padEnd(2, '0'))
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null
+}
+
+// saldo di un conto: ammette zero e importi negativi (carta, scoperto)
+export function parseBalance(input: string, locale: Locale): number | null {
+  const s = input.trim()
+  const negative = s.startsWith('-') || s.startsWith('−')
+  const body = (negative ? s.slice(1) : s).replace(/\s/g, '')
+  if (/^0+([.,]0{1,2})?$/.test(body)) return 0
+  const cents = parseAmount(body, locale)
+  return cents === null ? null : negative ? -cents : cents
 }
 
 export function formatMoney(
