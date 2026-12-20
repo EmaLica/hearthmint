@@ -34,7 +34,7 @@ export function BudgetWidget({ month }: { month: string }) {
                   <i style={{ background: i.color }} />
                   {i.name}
                 </span>
-                <span className="num">{t('budget.of', { spent: f.compact(i.spent), amount: f.compact(i.amount) })}</span>
+                <span className="num">{t('budget.of', { spent: f.money(i.spent), amount: f.money(i.amount) })}</span>
               </div>
               <div className={s.track}>
                 <div className={`${s.fill} ${s[`level_${levelOf(i.spent, i.amount)}`]}`} style={{ width: `${Math.min(100, (i.spent / i.amount) * 100)}%` }} />
@@ -97,7 +97,7 @@ export function GoalsWidget() {
             <div className={s.catHead}>
               <span>{g.name}</span>
               <span className="num">
-                {f.compact(g.saved)} / {f.compact(g.target)}
+                {f.money(g.saved)} / {f.money(g.target)}
               </span>
             </div>
             <div className={s.track}>
