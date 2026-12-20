@@ -347,6 +347,8 @@ export const it = {
 
   'errors.amount': 'Importo non valido.',
   'tx.truncated': 'Ne vedi al massimo {n}: cerca nelle note o scegli un altro mese per restringere.',
+
+  'accounts.inGoals': 'Più {amount} messi da parte negli obiettivi.',
 } as const
 
 export type Dict = Record<keyof typeof it, string>

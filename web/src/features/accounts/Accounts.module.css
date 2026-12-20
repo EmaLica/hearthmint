@@ -181,3 +181,9 @@
   background: transparent;
   text-align: left;
 }
+
+.note {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

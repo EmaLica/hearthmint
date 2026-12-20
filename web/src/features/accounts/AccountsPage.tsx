@@ -3,7 +3,7 @@ import { Banknote, Landmark, LineChart, PiggyBank, Plus, Wallet } from 'lucide-r
 import type { Me } from '../../lib/api.ts'
 import { useFormat } from '../../lib/format.ts'
 import { useT, type Key } from '../../lib/i18n/index.ts'
-import { useAccounts, useMembers } from '../../lib/queries.ts'
+import { useAccounts, useGoals, useMembers } from '../../lib/queries.ts'
 import { Card } from '../../ui/Card.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
@@ -19,11 +19,13 @@ export function AccountsPage({ me }: { me: Me }) {
   const f = useFormat()
   const accounts = useAccounts()
   const members = useMembers()
+  const goals = useGoals('personal')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Account | null>(null)
   const memberMap = new Map((members.data ?? []).map((m) => [m.id, m]))
   const active = (accounts.data ?? []).filter((a) => !a.archived && a.scope === 'personal')
   const total = active.reduce((sum, a) => sum + a.balance, 0)
+  const inGoals = (goals.data ?? []).reduce((sum, g) => sum + g.saved, 0)
 
   return (
     <>
@@ -68,6 +70,7 @@ export function AccountsPage({ me }: { me: Me }) {
         </Card>
         <Card title={t('accounts.total')}>
           <div className={`num ${s.total}`}>{f.money(total)}</div>
+          {inGoals > 0 ? <p className={s.note}>{t('accounts.inGoals', { amount: f.money(inGoals) })}</p> : null}
         </Card>
       </div>
       <NewAccountSheet open={open} onOpenChange={setOpen} me={me} />

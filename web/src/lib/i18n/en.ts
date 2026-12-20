@@ -339,4 +339,6 @@ export const en: Dict = {
 
   'errors.amount': 'Invalid amount.',
   'tx.truncated': 'Showing at most {n}: search the notes or pick another month to narrow it down.',
+
+  'accounts.inGoals': 'Plus {amount} set aside in goals.',
 }
