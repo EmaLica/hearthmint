@@ -30,7 +30,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Your own payments.** Tuition, a subscription, an insurance: add the amount and the date, choose whether it counts now or when you pay, and let it repeat monthly, quarterly, every six months or yearly.
 - **Budgets.** Set a monthly cap on the categories you care about and see how much is left, with a marker for how far into the month you are.
 - **Personal goals.** Put money aside for a laptop or a trip, see how much to save each month to get there in time, and take it back out if plans change.
-- **Wishes.** Paste a shop link or type a name and a price, compare the alternatives side by side with shipping and duties included, and see how the price moved. Something bought in pieces, like a bike, can be split into parts.
+- **Wishes.** Paste a shop link or type a name and a price, compare the alternatives side by side with shipping and duties included, and see how the price moved. Something bought in pieces, like a bike, can be split into parts. Set money aside in a goal, see if you can afford it with the whole calculation in view, plan which wish comes first, and when you buy it the money moves and the expense is recorded in one step. You can undo that too.
 - **Assets and debts.** Add what doesn't sit in an account, like a flat, an ETF or a mortgage. Update the value when it changes and the net worth chart keeps the history.
 - **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
