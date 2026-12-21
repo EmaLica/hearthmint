@@ -331,6 +331,10 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
       const id = addPart(db, bike, part)
       for (const o of options) addOption(db, id, o)
     }
+    const computer = addWish(marco, 'Portatile nuovo', 'medium', 'active', addMonths(today, 4, 1))
+    addOption(db, addPart(db, computer), { title: 'Portatile 14 pollici', price: 154900 })
+    db.prepare('UPDATE wishes SET goal_id = (SELECT id FROM goals WHERE account_id = ?) WHERE id = ?').run(laptop, computer)
+    db.prepare('INSERT INTO wish_settings (user_id, reserve, monthly) VALUES (?, ?, ?)').run(marco, 100000, 30000)
     addOption(db, addPart(db, addWish(marco, 'Drone', 'low', 'dropped')), { title: 'Drone', price: 79900 })
     addOption(db, addPart(db, addWish(giulia, 'Macchina per il caffè', 'medium')), { title: 'Macchina per il caffè', price: 32900 })
     addOption(db, addPart(db, addWish(luca, 'Cuffie', 'high')), { title: 'Cuffie', price: 27900, shipping: 490 })
