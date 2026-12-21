@@ -1,7 +1,7 @@
 import { isDebtKind, todayLocal, type AssetKind } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { listAccounts } from '../accounts/queries.ts'
-import { listGoals } from '../goals/routes.ts'
+import { listGoals } from '../goals/queries.ts'
 
 type AssetRow = { id: number; name: string; kind: AssetKind; createdAt: string }
 type Snapshot = { date: string; value: number }
