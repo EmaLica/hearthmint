@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { addMonths } from './dates.ts'
 import { isoDate } from './schemas.ts'
 
 export const wishPriorities = ['high', 'medium', 'low'] as const
@@ -53,3 +54,33 @@ export const wishPartPatch = z.object({ name: z.string().trim().max(80), chosenI
 export type WishInput = z.infer<typeof wishInput>
 export type WishPatch = z.infer<typeof wishPatch>
 export type WishOptionInput = z.infer<typeof wishOptionInput>
+
+export const wishSettingsInput = z.object({ reserve: extra })
+export const wishPlanInput = z.object({ monthly: extra, order: z.array(z.number().int().positive()).max(500) })
+export const wishPurchaseInput = z.object({
+  id: z.uuid(),
+  accountId: z.number().int().positive(),
+  categoryId: z.number().int().positive().nullable().optional(),
+  amount: price,
+  date: isoDate,
+  partIds: z.array(z.number().int().positive()).min(1).max(100).optional(),
+})
+
+// oltre i 50 anni una data non vuol dire niente
+const MAX_MONTHS = 600
+
+export function monthAfter(today: string, months: number): string | null {
+  return months > MAX_MONTHS ? null : addMonths(today, months, 1).slice(0, 7)
+}
+
+// un desiderio alla volta, nell'ordine scelto: ogni mese la quota va a chi viene prima
+export function planTimeline<T extends { missing: number }>(items: T[], monthly: number, today: string) {
+  let needed = 0
+  return items.map((item) => {
+    needed += item.missing
+    const months = needed === 0 ? 0 : monthly > 0 ? Math.ceil(needed / monthly) : Infinity
+    return { item, month: monthAfter(today, months), months }
+  })
+}
+
+export type WishPurchaseInput = z.infer<typeof wishPurchaseInput>

@@ -34,3 +34,8 @@ export function addMonths(date: string, n: number, anchorDay: number): string {
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
   return `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(Math.min(anchorDay, last))}`
 }
+
+export function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number]
+  return todayLocal(new Date(y, m - 1, d + n))
+}
