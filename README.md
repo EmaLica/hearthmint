@@ -32,6 +32,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Personal goals.** Put money aside for a laptop or a trip, see how much to save each month to get there in time, and take it back out if plans change.
 - **Wishes.** Paste a shop link or type a name and a price, compare the alternatives side by side with shipping and duties included, and see how the price moved. Something bought in pieces, like a bike, can be split into parts. Set money aside in a goal, see if you can afford it with the whole calculation in view, plan which wish comes first, and when you buy it the money moves and the expense is recorded in one step. You can undo that too.
 - **Assets and debts.** Add what doesn't sit in an account, like a flat, an ETF or a mortgage. Update the value when it changes and the net worth chart keeps the history.
+- **Gifts without spoilers.** Share a wish with the family and someone can say “I’ll get it”. The others see who, you don’t: nothing in the app or its API gives it away.
 - **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
 - **Italian and English.**
