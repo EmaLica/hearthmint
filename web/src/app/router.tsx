@@ -17,6 +17,8 @@ import { RequestsPage } from '../features/family/Requests.tsx'
 import { PaymentsPage } from '../features/payments/PaymentsPage.tsx'
 import { BudgetPage } from '../features/budget/BudgetPage.tsx'
 import { PersonalGoalsPage } from '../features/goals/PersonalGoals.tsx'
+import { WishPage } from '../features/wishes/WishPage.tsx'
+import { WishesPage } from '../features/wishes/WishesPage.tsx'
 import { WealthPage } from '../features/wealth/WealthPage.tsx'
 
 function Splash() {
@@ -58,6 +60,8 @@ export function AppRoutes() {
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/budget" element={<BudgetPage />} />
         <Route path="/goals" element={<PersonalGoalsPage />} />
+        <Route path="/wishes" element={<WishesPage />} />
+        <Route path="/wishes/:id" element={<WishPage />} />
         <Route path="/wealth" element={<WealthPage />} />
         <Route path="/home" element={<FamilyHome me={me.data} />} />
         <Route path="/home/deadlines" element={<DeadlinesPage />} />

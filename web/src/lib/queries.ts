@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { AccountInput, AssetKind } from '@hearthmint/shared'
+import type { AccountInput, AssetKind, WishPriority, WishStatus, WishVisibility } from '@hearthmint/shared'
 import { api } from './api.ts'
 
 export type Account = {
@@ -221,4 +221,57 @@ export function useRefreshFamily() {
   const qc = useQueryClient()
   const money = useInvalidateMoney()
   return () => Promise.all([qc.invalidateQueries({ queryKey: ['family'] }), money()])
+}
+
+export type WishOption = {
+  id: number
+  title: string
+  url: string | null
+  shop: string | null
+  price: number | null
+  shipping: number
+  duties: number
+  otherCosts: number
+  originalAmount: number | null
+  originalCurrency: string | null
+  pros: string | null
+  cons: string | null
+  total: number | null
+  image: string | null
+  history: { points: { price: number; date: string }[]; min: number; max: number; change: number } | null
+}
+
+export type WishPart = { id: number; name: string; chosenId: number | null; options: WishOption[] }
+
+export type Wish = {
+  id: number
+  ownerId: number
+  name: string
+  note: string | null
+  priority: WishPriority
+  dueDate: string | null
+  visibility: WishVisibility
+  status: WishStatus
+  createdAt: string
+  total: number | null
+  partial: boolean
+  image: string | null
+  parts: WishPart[]
+}
+
+export type LinkPreview = {
+  title: string | null
+  image: string | null
+  price: number | null
+  currency: string | null
+  shop: string | null
+}
+
+export const useWishes = () => useQuery({ queryKey: ['wishes'], queryFn: () => api<Wish[]>('/api/wishes') })
+export const useWish = (id: number) =>
+  useQuery({ queryKey: ['wishes', id], queryFn: () => api<Wish>(`/api/wishes/${id}`) })
+
+export function useRefreshWishes() {
+  const qc = useQueryClient()
+  return () => qc.invalidateQueries({ queryKey: ['wishes'] })
 }
