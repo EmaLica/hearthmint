@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { addMonths, todayLocal } from '@hearthmint/shared'
 import { openDb, tx, type DB } from '../db/index.ts'
 import { createUser } from '../users.ts'
+import { translateDemo } from './seed-demo-en.ts'
 
 export const DEMO_PASSWORD = 'demo-password'
 
@@ -30,7 +31,7 @@ const family: Plan[] = [
     name: 'Marco',
     role: 'admin',
     accounts: [
-      { key: 'main', name: 'Conto Fineco', kind: 'checking', opening: 420000 },
+      { key: 'main', name: 'Fineco', kind: 'checking', opening: 420000 },
       { key: 'cash', name: 'Contanti', kind: 'cash', opening: 12000 },
     ],
     salary: { account: 'main', amount: 235000, day: 27, category: 'Stipendio' },
@@ -48,7 +49,7 @@ const family: Plan[] = [
     name: 'Giulia',
     role: 'member',
     accounts: [
-      { key: 'main', name: 'Conto BPER', kind: 'checking', opening: 210000 },
+      { key: 'main', name: 'BPER', kind: 'checking', opening: 210000 },
       { key: 'cash', name: 'Contanti', kind: 'cash', opening: 8000 },
     ],
     salary: { account: 'main', amount: 165000, day: 10, category: 'Stipendio' },
@@ -312,6 +313,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   mkdirSync(dir, { recursive: true })
   const db = openDb(join(dir, 'hearthmint.db'))
   seedDemo(db)
+    .then(() => {
+      if (process.env.HM_DEMO_LOCALE === 'en') translateDemo(db)
+    })
     .then(() => console.log(`demo family ready in ${dir}. users: marco, giulia, luca, sara · password: ${DEMO_PASSWORD}`))
     .catch((err) => {
       console.error(err.message)

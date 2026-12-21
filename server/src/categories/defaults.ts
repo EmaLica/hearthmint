@@ -2,7 +2,7 @@ import type { DB } from '../db/index.ts'
 
 type Def = { it: string; en: string; icon: string; color: string; kind: 'expense' | 'income' }
 
-const defaults: Def[] = [
+export const defaults: Def[] = [
   { it: 'Spesa', en: 'Groceries', icon: 'cart', color: '#7fb77e', kind: 'expense' },
   { it: 'Casa', en: 'Home', icon: 'home', color: '#c9a66b', kind: 'expense' },
   { it: 'Bollette', en: 'Bills', icon: 'bolt', color: '#e0b84f', kind: 'expense' },
