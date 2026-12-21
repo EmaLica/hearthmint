@@ -1,4 +1,4 @@
-import { createApp } from '../src/app.ts'
+import { createApp, type AppDeps } from '../src/app.ts'
 import { openDb } from '../src/db/index.ts'
 import { prepareSetup } from '../src/setup.ts'
 
@@ -27,6 +27,8 @@ export function client(app: App, cookie = '') {
     patch: (path: string, body: unknown) => send('PATCH', path, body),
     put: (path: string, body: unknown) => send('PUT', path, body),
     del: (path: string) => send('DELETE', path),
+    upload: (path: string, body: Uint8Array<ArrayBuffer>) =>
+      app.request(path, { method: 'PUT', headers: { cookie, 'content-type': 'application/octet-stream' }, body }),
   }
 }
 
@@ -34,15 +36,15 @@ export const household = { name: 'Casa Licata', currency: 'EUR', locale: 'it' }
 export const emaLogin = { name: 'Ema', username: 'ema', password: 'password-ema-1' }
 export const lucaLogin = { username: 'luca', password: 'password-luca-1' }
 
-export function freshApp() {
+export function freshApp(deps: Partial<AppDeps> = {}) {
   const db = openDb(':memory:')
-  const app = createApp({ db })
+  const app = createApp({ db, ...deps })
   const token = prepareSetup(db)!
   return { db, app, token }
 }
 
-export async function family() {
-  const { db, app, token } = freshApp()
+export async function family(deps: Partial<AppDeps> = {}) {
+  const { db, app, token } = freshApp(deps)
   const setup = await client(app).post('/api/setup', { token, household, admin: emaLogin })
   const asEma = client(app, cookieFrom(setup))
   const invite = (await (await asEma.post('/api/invites', { name: 'Luca', role: 'member' })).json()) as {
@@ -70,4 +72,32 @@ export async function addMember(app: App, asAdmin: ReturnType<typeof client>, na
 export async function firstCategory(as: ReturnType<typeof client>, name: string) {
   const cats = (await (await as.get('/api/categories')).json()) as { id: number; name: string }[]
   return cats.find((c) => c.name === name)!.id
+}
+
+export const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+
+export async function addWish(as: ReturnType<typeof client>, body: Record<string, unknown> = {}) {
+  const res = await as.post('/api/wishes', { name: 'Orologio', option: { price: 40000 }, ...body })
+  return (await res.json()) as Wish
+}
+
+export type Wish = {
+  id: number
+  status: string
+  total: number | null
+  partial: boolean
+  image: string | null
+  parts: {
+    id: number
+    name: string
+    chosenId: number | null
+    options: {
+      id: number
+      title: string
+      price: number | null
+      total: number | null
+      image: string | null
+      history: { points: unknown[]; min: number; max: number; change: number } | null
+    }[]
+  }[]
 }

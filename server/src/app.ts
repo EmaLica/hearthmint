@@ -23,15 +23,19 @@ import { paymentRoutes } from './payments/routes.ts'
 import { budgetRoutes } from './budgets/routes.ts'
 import { wealthRoutes } from './wealth/routes.ts'
 import { sharingRoutes } from './wealth/sharing.ts'
+import { previewRoutes } from './wishes/preview.ts'
+import { wishRoutes } from './wishes/routes.ts'
+import type { Net } from './net/safe-fetch.ts'
 
 export type AppDeps = {
   db: DB
   now?: () => Date
   staticDir?: string
   pusher?: Pusher
+  net?: Net
 }
 
-export function createApp({ db, staticDir, pusher = createPusher(db, async () => {}) }: AppDeps) {
+export function createApp({ db, staticDir, net, pusher = createPusher(db, async () => {}) }: AppDeps) {
   const app = new Hono()
 
   app.onError((err, c) => {
@@ -53,6 +57,8 @@ export function createApp({ db, staticDir, pusher = createPusher(db, async () =>
   app.route('/api/budgets', budgetRoutes(db))
   app.route('/api/wealth', wealthRoutes(db))
   app.route('/api/wealth', sharingRoutes(db))
+  app.route('/api/wishes/preview', previewRoutes(db, net))
+  app.route('/api/wishes', wishRoutes(db))
   app.route('/api/summary', summaryRoutes(db))
   app.route('/api/admin', adminRoutes(db))
   app.route('/api/family', familyRoutes(db))
