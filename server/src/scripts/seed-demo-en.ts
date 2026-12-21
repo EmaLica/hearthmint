@@ -79,6 +79,7 @@ export function translateDemo(db: DB) {
   for (const [table, column] of [
     ['wishes', 'name'],
     ['wishes', 'note'],
+    ['wish_reservations', 'wish_name'],
     ['wish_parts', 'name'],
     ['wish_options', 'title'],
     ['wish_options', 'shop'],
