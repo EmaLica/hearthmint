@@ -126,7 +126,7 @@ export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () 
 export function useInvalidateMoney() {
   const qc = useQueryClient()
   return () =>
-    Promise.all(['accounts', 'summary', 'transactions', 'budgets', 'wealth'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    Promise.all(['accounts', 'summary', 'transactions', 'budgets', 'wealth', 'wishes'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
 }
 
 export function useRefreshPayments() {
@@ -241,7 +241,7 @@ export type WishOption = {
   history: { points: { price: number; date: string }[]; min: number; max: number; change: number } | null
 }
 
-export type WishPart = { id: number; name: string; chosenId: number | null; options: WishOption[] }
+export type WishPart = { id: number; name: string; chosenId: number | null; purchaseId: string | null; options: WishOption[] }
 
 export type Wish = {
   id: number
@@ -255,9 +255,28 @@ export type Wish = {
   createdAt: string
   total: number | null
   partial: boolean
+  remaining: number | null
+  spent: number
+  missing: number | null
+  goal: { id: number; name: string; target: number; saved: number } | null
+  purchases: { id: string; amount: number; date: string }[]
   image: string | null
   parts: WishPart[]
 }
+
+export type Affordability = {
+  balance: number
+  pending: number
+  reserve: number
+  available: number
+  missing: number | null
+  outcome: 'yes' | 'reserve' | 'no' | null
+  margin: { income: number; expense: number; house: number; average: number } | null
+  month: string | null
+  problem: 'short_history' | 'no_margin' | 'too_far' | null
+}
+
+export type WishPlan = { monthly: number; items: Pick<Wish, 'id' | 'name' | 'image' | 'missing' | 'partial' | 'dueDate'>[] }
 
 export type LinkPreview = {
   title: string | null
@@ -271,7 +290,9 @@ export const useWishes = () => useQuery({ queryKey: ['wishes'], queryFn: () => a
 export const useWish = (id: number) =>
   useQuery({ queryKey: ['wishes', id], queryFn: () => api<Wish>(`/api/wishes/${id}`) })
 
-export function useRefreshWishes() {
-  const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: ['wishes'] })
-}
+export const useAffordability = (id: number) =>
+  useQuery({ queryKey: ['wishes', id, 'afford'], queryFn: () => api<Affordability>(`/api/wishes/${id}/afford`) })
+export const useWishPlan = () => useQuery({ queryKey: ['wishes', 'plan'], queryFn: () => api<WishPlan>('/api/wishes/plan') })
+
+// un acquisto tocca conti, obiettivi e budget
+export const useRefreshWishes = useRefreshFamily

@@ -72,7 +72,7 @@ export function MoveSheet({
   mode,
   onClose,
 }: {
-  goal: Goal | null
+  goal: Pick<Goal, 'id' | 'name' | 'saved'> | null
   mode: 'contribute' | 'withdraw'
   onClose: () => void
 }) {

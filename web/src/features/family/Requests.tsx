@@ -14,14 +14,24 @@ import { FamilyHeader } from './FamilyHeader.tsx'
 import { AccountSelect, AmountField } from './AccountSelect.tsx'
 import s from './family.module.css'
 
-function NewRequest({ me, open, onOpenChange }: { me: Me; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function NewRequest({
+  me,
+  open,
+  onOpenChange,
+  initial,
+}: {
+  me: Me
+  open: boolean
+  onOpenChange: (o: boolean) => void
+  initial?: { amount: string; reason: string }
+}) {
   const t = useT()
   const members = useMembers()
   const refresh = useRefreshFamily()
   const others = (members.data ?? []).filter((m) => m.id !== me.user.id)
   const [toUserId, setToUserId] = useState<number | null>(null)
-  const [amount, setAmount] = useState('')
-  const [reason, setReason] = useState('')
+  const [amount, setAmount] = useState(initial?.amount ?? '')
+  const [reason, setReason] = useState(initial?.reason ?? '')
   const [accountId, setAccountId] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
