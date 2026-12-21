@@ -15,7 +15,7 @@ export function TabNav({ links, label }: { links: { to: string; label: string }[
   return (
     <nav ref={ref} className={s.links} aria-label={label}>
       {links.map((l) => (
-        <NavLink key={l.to} to={l.to} end className={({ isActive }) => (isActive ? `${s.link} ${s.active}` : s.link)}>
+        <NavLink key={l.to} to={l.to} end={l.to === '/' || l.to === '/home'} className={({ isActive }) => (isActive ? `${s.link} ${s.active}` : s.link)}>
           {l.label}
         </NavLink>
       ))}
