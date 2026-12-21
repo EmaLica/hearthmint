@@ -12,6 +12,16 @@ describe('api cache rules', () => {
   })
 })
 
+describe('wishes in the api cache', () => {
+  it('keeps my list but not pictures or what others shared', () => {
+    expect(isCacheableApi('/api/wishes')).toBe(true)
+    expect(isCacheableApi('/api/wishes/3/options/7/image')).toBe(false)
+    expect(isCacheableApi('/api/wishes/family')).toBe(false)
+    expect(isCacheableApi('/api/wishes/family/3')).toBe(false)
+    expect(isCacheableApi('/api/wishes/reservations')).toBe(false)
+  })
+})
+
 describe('local data on a shared device', () => {
   it('drops queued items when a different person signs in', async () => {
     await bindOutboxToUser(1)
