@@ -1,5 +1,7 @@
 import type { WishOptionInput, WishPriority, WishStatus, WishVisibility } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
+import { accountBalance } from '../accounts/queries.ts'
+import { findGoal } from '../goals/queries.ts'
 
 export type WishRow = {
   id: number
@@ -11,9 +13,10 @@ export type WishRow = {
   visibility: WishVisibility
   status: WishStatus
   createdAt: string
+  goalId: number | null
 }
 
-export type PartRow = { id: number; name: string; chosenId: number | null }
+export type PartRow = { id: number; name: string; chosenId: number | null; purchaseId: string | null }
 
 export type OptionRow = {
   id: number
@@ -33,7 +36,7 @@ export type OptionRow = {
 }
 
 const wishColumns = `id, user_id AS userId, name, note, priority, due_date AS dueDate, visibility, status,
-  created_at AS createdAt`
+  created_at AS createdAt, goal_id AS goalId`
 
 const optionColumns = `o.id, o.part_id AS partId, o.title, o.url, o.shop, o.price, o.shipping, o.duties,
   o.other_costs AS otherCosts, o.original_amount AS originalAmount, o.original_currency AS originalCurrency,
@@ -50,7 +53,7 @@ export function findOwnWish(db: DB, userId: number, id: number) {
 
 export function wishParts(db: DB, wishId: number) {
   return db
-    .prepare('SELECT id, name, chosen_id AS chosenId FROM wish_parts WHERE wish_id = ? ORDER BY id')
+    .prepare('SELECT id, name, chosen_id AS chosenId, purchase_id AS purchaseId FROM wish_parts WHERE wish_id = ? ORDER BY id')
     .all(wishId) as PartRow[]
 }
 
@@ -77,33 +80,82 @@ export const optionTotal = (o: OptionRow) => (o.price === null ? null : o.price 
 const imageUrl = (wishId: number, o: OptionRow) =>
   o.imageAt ? `/api/wishes/${wishId}/options/${o.id}/image?v=${Date.parse(o.imageAt)}` : null
 
-export function wishView(db: DB, wish: WishRow) {
+// se la spesa è stata corretta nei movimenti vale l'importo corretto
+export function wishPurchases(db: DB, wishId: number) {
+  return db
+    .prepare(
+      `SELECT p.id, coalesce(t.amount, p.amount) AS amount, coalesce(t.date, p.date) AS date
+       FROM wish_purchases p LEFT JOIN transactions t ON t.id = p.expense_id
+       WHERE p.wish_id = ? AND p.undone_at IS NULL ORDER BY p.created_at`,
+    )
+    .all(wishId) as { id: string; amount: number; date: string }[]
+}
+
+export function linkedGoal(db: DB, wish: WishRow) {
+  const goal = wish.goalId ? findGoal(db, wish.goalId) : undefined
+  return goal?.scope === 'personal' && goal.createdBy === wish.userId ? goal : undefined
+}
+
+function describe(db: DB, wish: WishRow) {
   const byPart = db.prepare(`SELECT ${optionColumns} FROM wish_options o WHERE o.part_id = ? ORDER BY o.id`)
-  let total: number | null = null
+  let remaining: number | null = null
   let partial = false
 
   const parts = wishParts(db, wish.id).map((part) => {
-    const options = (byPart.all(part.id) as OptionRow[]).map(({ partId: _, imageAt, ...o }) => ({
-      ...o,
-      total: optionTotal({ ...o, partId: part.id, imageAt }),
-      image: imageUrl(wish.id, { ...o, partId: part.id, imageAt }),
-      history: priceHistory(db, o.id),
-    }))
+    const options = (byPart.all(part.id) as OptionRow[]).map((row) => {
+      const { partId: _, imageAt: __, ...o } = row
+      return { ...o, total: optionTotal(row), image: imageUrl(wish.id, row), history: priceHistory(db, row.id) }
+    })
     const cost = options.find((o) => o.id === part.chosenId)?.total ?? null
-    if (cost === null) partial = true
-    else total = (total ?? 0) + cost
+    if (!part.purchaseId) {
+      if (cost === null) partial = true
+      else remaining = (remaining ?? 0) + cost
+    }
     return { ...part, options }
   })
 
   const chosen = parts.map((p) => p.options.find((o) => o.id === p.chosenId))
   const image = [...chosen, ...parts.flatMap((p) => p.options)].find((o) => o?.image)?.image ?? null
-  const { userId, ...rest } = wish
-  return { ...rest, ownerId: userId, total: total as number | null, partial, image, parts }
+  return { parts, image, partial, remaining: remaining as number | null }
+}
+
+export function wishView(db: DB, wish: WishRow) {
+  const { parts, image, partial, remaining } = describe(db, wish)
+  const purchases = wishPurchases(db, wish.id)
+  const spent = purchases.reduce((sum, p) => sum + p.amount, 0)
+  const goal = linkedGoal(db, wish)
+  const saved = goal ? Math.max(0, accountBalance(db, goal.accountId)) : 0
+  const { userId, goalId: _, ...rest } = wish
+  return {
+    ...rest,
+    ownerId: userId,
+    total: remaining === null && !purchases.length ? null : (remaining ?? 0) + spent,
+    partial,
+    remaining,
+    spent,
+    missing: remaining === null ? null : Math.max(0, remaining - saved),
+    goal: goal ? { id: goal.id, name: goal.name, target: goal.target, saved } : null,
+    purchases,
+    image,
+    parts,
+  }
 }
 
 export function listWishes(db: DB, userId: number) {
   const rows = db.prepare(`SELECT ${wishColumns} FROM wishes WHERE user_id = ? ORDER BY id DESC`).all(userId) as WishRow[]
   return rows.map((w) => wishView(db, w))
+}
+
+export function listPlan(db: DB, userId: number) {
+  const rows = db
+    .prepare(
+      `SELECT ${wishColumns} FROM wishes WHERE user_id = ? AND status = 'active'
+       ORDER BY position IS NULL, position, CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, id`,
+    )
+    .all(userId) as WishRow[]
+  return rows
+    .map((w) => wishView(db, w))
+    .map(({ id, name, image, missing, partial, dueDate }) => ({ id, name, image, missing, partial, dueDate }))
 }
 
 export function addPart(db: DB, wishId: number, name = '') {

@@ -87,10 +87,16 @@ export type Wish = {
   total: number | null
   partial: boolean
   image: string | null
+  remaining: number | null
+  spent: number
+  missing: number | null
+  goal: { id: number; target: number; saved: number } | null
+  purchases: { id: string; amount: number; date: string }[]
   parts: {
     id: number
     name: string
     chosenId: number | null
+    purchaseId: string | null
     options: {
       id: number
       title: string
@@ -100,4 +106,14 @@ export type Wish = {
       history: { points: unknown[]; min: number; max: number; change: number } | null
     }[]
   }[]
+}
+
+export async function addAccount(as: ReturnType<typeof client>, openingBalance = 100000, kind = 'checking', extra = {}) {
+  const res = await as.post('/api/accounts', { name: 'Conto', kind, openingBalance, ...extra })
+  return ((await res.json()) as { id: number }).id
+}
+
+export async function balanceOf(as: ReturnType<typeof client>, id: number) {
+  const accounts = (await (await as.get('/api/accounts')).json()) as { id: number; balance: number }[]
+  return accounts.find((a) => a.id === id)!.balance
 }

@@ -284,6 +284,36 @@ CREATE INDEX wish_options_part ON wish_options (part_id);
 CREATE INDEX wish_prices_option ON wish_prices (option_id);
 `
 
+const wishMoney = `
+ALTER TABLE wishes ADD COLUMN goal_id INTEGER REFERENCES goals (id) ON DELETE SET NULL;
+ALTER TABLE wishes ADD COLUMN position INTEGER;
+
+CREATE TABLE wish_purchases (
+  id TEXT PRIMARY KEY,
+  wish_id INTEGER NOT NULL REFERENCES wishes (id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  account_id INTEGER NOT NULL,
+  date TEXT NOT NULL,
+  expense_id TEXT REFERENCES transactions (id) ON DELETE SET NULL,
+  withdrawal_id TEXT REFERENCES transactions (id) ON DELETE SET NULL,
+  goal_id INTEGER REFERENCES goals (id) ON DELETE SET NULL,
+  previous_status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  undone_at TEXT
+);
+
+ALTER TABLE wish_parts ADD COLUMN purchase_id TEXT REFERENCES wish_purchases (id) ON DELETE SET NULL;
+
+CREATE TABLE wish_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  reserve INTEGER NOT NULL DEFAULT 0 CHECK (reserve >= 0),
+  monthly INTEGER NOT NULL DEFAULT 0 CHECK (monthly >= 0)
+);
+
+CREATE UNIQUE INDEX wishes_goal ON wishes (goal_id) WHERE goal_id IS NOT NULL;
+CREATE INDEX wish_purchases_wish ON wish_purchases (wish_id);
+`
+
 export const migrations: string[] = [
   init,
   inviteCancel,
@@ -294,4 +324,5 @@ export const migrations: string[] = [
   assets,
   sharing,
   wishes,
+  wishMoney,
 ]
