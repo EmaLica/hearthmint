@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { addMonths, todayLocal } from '@hearthmint/shared'
 import { openDb, tx, type DB } from '../db/index.ts'
 import { createUser } from '../users.ts'
+import { addOption, addPart, updateOption, findOption } from '../wishes/queries.ts'
 import { translateDemo } from './seed-demo-en.ts'
 
 export const DEMO_PASSWORD = 'demo-password'
@@ -305,6 +306,35 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
       const id = addPayment.run(uid, name, amount, due, rec, Number(due.slice(8, 10)), acc0(uid), null, now, now).lastInsertRowid
       addOccurrence.run(id, due, amount, now)
     }
+
+    const addWish = (uid: number, name: string, priority: string, status = 'active', due: string | null = null, note: string | null = null) =>
+      Number(
+        db
+          .prepare(
+            `INSERT INTO wishes (user_id, name, note, priority, due_date, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .run(uid, name, note, priority, due, status, now, now).lastInsertRowid,
+      )
+
+    const watch = addWish(marco, 'Orologio da corsa', 'high', 'active', addMonths(today, 5, 1), 'Per la maratona di primavera')
+    const watchPart = addPart(db, watch)
+    const cheaper = addOption(db, watchPart, { title: 'Forerunner 265', shop: 'Negozio di sport', price: 44999, pros: 'Leggero, batteria lunga', cons: 'Senza mappe' })
+    updateOption(db, findOption(db, watch, cheaper)!, { price: 38900 })
+    addOption(db, watchPart, { title: 'Forerunner 570', shop: 'Negozio di sport', price: 54999, shipping: 590, pros: 'Schermo più luminoso', cons: 'Costa molto di più' })
+
+    const bike = addWish(marco, 'Bici da cronometro', 'low')
+    for (const [part, options] of [
+      ['Telaio', [{ title: 'Telaio in carbonio', price: 145000, shipping: 4500 }, { title: 'Telaio usato', price: 80000, cons: 'Senza garanzia' }]],
+      ['Gruppo', [{ title: 'Gruppo elettronico', price: 99000, duties: 6000, originalAmount: 105000, originalCurrency: 'USD' }]],
+      ['Ruote', []],
+    ] as const) {
+      const id = addPart(db, bike, part)
+      for (const o of options) addOption(db, id, o)
+    }
+    addOption(db, addPart(db, addWish(marco, 'Drone', 'low', 'dropped')), { title: 'Drone', price: 79900 })
+    addOption(db, addPart(db, addWish(giulia, 'Macchina per il caffè', 'medium')), { title: 'Macchina per il caffè', price: 32900 })
+    addOption(db, addPart(db, addWish(luca, 'Cuffie', 'high')), { title: 'Cuffie', price: 27900, shipping: 490 })
+    addOption(db, addPart(db, addWish(sara, 'Pattini', 'high')), { title: 'Pattini', price: 8900 })
   })
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { openDb } from '../src/db/index.ts'
+import { translateDemo } from '../src/scripts/seed-demo-en.ts'
 import { seedDemo } from '../src/scripts/seed-demo.ts'
 
 describe('demo seed', () => {
@@ -31,7 +32,17 @@ describe('demo seed', () => {
     expect(count('goals', "scope = 'personal'")).toBe(1)
     expect(count('assets')).toBeGreaterThanOrEqual(3)
     expect(count('personal_payment_occurrences', "status = 'pending'")).toBeGreaterThanOrEqual(3)
+    expect(count('wishes')).toBeGreaterThanOrEqual(5)
     expect(count('users', "share_mode != 'none'")).toBe(2)
+  })
+
+  it('leaves no Italian wish in the English variant', async () => {
+    const db = openDb(':memory:')
+    await seedDemo(db, { today: '2026-11-27' })
+    const read = () => (db.prepare('SELECT name FROM wishes ORDER BY id').all() as { name: string }[]).map((w) => w.name)
+    const before = read()
+    translateDemo(db)
+    expect(read().filter((name) => before.includes(name))).toEqual(['Drone'])
   })
 
   it('refuses to run on a database with users', async () => {

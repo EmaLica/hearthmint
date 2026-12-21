@@ -40,6 +40,27 @@ const notes: Record<string, string> = {
   Brico: 'Hardware store',
 }
 
+const wishes: Record<string, string> = {
+  'Orologio da corsa': 'Running watch',
+  'Bici da cronometro': 'Time trial bike',
+  'Macchina per il caffè': 'Coffee machine',
+  Cuffie: 'Headphones',
+  Pattini: 'Skates',
+  Telaio: 'Frame',
+  Gruppo: 'Groupset',
+  Ruote: 'Wheels',
+  'Telaio in carbonio': 'Carbon frame',
+  'Telaio usato': 'Second-hand frame',
+  'Gruppo elettronico': 'Electronic groupset',
+  'Negozio di sport': 'Sports shop',
+  'Per la maratona di primavera': 'For the spring marathon',
+  'Leggero, batteria lunga': 'Light, long battery life',
+  'Senza mappe': 'No maps',
+  'Schermo più luminoso': 'Brighter screen',
+  'Costa molto di più': 'Costs a lot more',
+  'Senza garanzia': 'No warranty',
+}
+
 function rename(db: DB, table: string, column: string, map: Record<string, string>) {
   const stmt = db.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`)
   for (const [from, to] of Object.entries(map)) stmt.run(to, from)
@@ -53,5 +74,16 @@ export function translateDemo(db: DB) {
   for (const table of ['goals', 'deadlines', 'personal_payments', 'assets']) rename(db, table, 'name', names)
   rename(db, 'transactions', 'note', { ...notes, ...names })
   rename(db, 'money_requests', 'reason', notes)
+  for (const [table, column] of [
+    ['wishes', 'name'],
+    ['wishes', 'note'],
+    ['wish_parts', 'name'],
+    ['wish_options', 'title'],
+    ['wish_options', 'shop'],
+    ['wish_options', 'pros'],
+    ['wish_options', 'cons'],
+  ] as const) {
+    rename(db, table, column, wishes)
+  }
   db.exec(`UPDATE household SET locale = 'en'; UPDATE users SET locale = 'en'`)
 }
