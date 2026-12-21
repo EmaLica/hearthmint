@@ -74,6 +74,7 @@ function Detail({ wish }: { wish: Wish }) {
             <span className={s.sub}>
               {t(`wish.priority.${wish.priority}` as Key)}
               {wish.dueDate ? ` · ${t('wish.by', { date: f.day(wish.dueDate) })}` : ''}
+              {wish.visibility === 'family' ? ` · ${t('wish.shared')}` : ''}
             </span>
           </div>
           <span className={s.icons}>

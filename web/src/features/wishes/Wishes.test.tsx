@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { Providers } from '../../app/Providers.tsx'
 import type { Wish, WishOption } from '../../lib/queries.ts'
+import { FamilyWishPage } from './FamilyWishes.tsx'
 import { draftOf, readDraft } from './draft.ts'
 import { fitWithin } from './image.ts'
 import { arrange } from './list.ts'
@@ -37,10 +38,17 @@ function serve(routes: Record<string, () => Response>) {
     if (url === '/api/auth/me') {
       return Response.json({ user: { id: 1, name: 'Ema', username: 'ema', role: 'admin', color: '#fff' }, household: { name: 'Casa', currency: 'EUR', locale: 'it' } })
     }
-    return routes[`${method} ${url}`]?.() ?? Response.json([])
+    const reply = routes[`${method} ${url}`]
+    if (reply) return reply()
+    return Response.json(url.startsWith('/api/budgets') ? { month: '', items: [], otherSpent: 0 } : [])
   }))
   return calls
 }
+
+const ema = {
+  user: { id: 1, name: 'Ema', username: 'ema', role: 'admin', locale: 'it', theme: 'dark', color: '#fff' },
+  household: { name: 'Casa', currency: 'EUR', locale: 'it' },
+} as const
 
 const show = (path: string) =>
   render(
@@ -48,6 +56,7 @@ const show = (path: string) =>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/wishes" element={<WishesPage />} />
+          <Route path="/home/wishes/:id" element={<FamilyWishPage me={ema} />} />
           <Route path="/wishes/plan" element={<PlanPage />} />
           <Route path="/wishes/:id" element={<WishPage />} />
         </Routes>
@@ -223,5 +232,36 @@ describe('wish money', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ monthly: 10000, order: [2, 1, 3] }))
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Cuffie')
     expect(screen.getByText(/fuori dal calcolo: Boh/)).toBeInTheDocument()
+  })
+})
+
+describe('gifts', () => {
+  it('keeps the gift expense private and warns before spoiling the surprise', async () => {
+    const calls = serve({
+      'GET /api/wishes/family/4': () =>
+        Response.json({ ...wish({ id: 4, ownerId: 2, name: 'Cuffie' }), reservedBy: { id: 1, name: 'Ema', color: '#fff' }, parts: [] }),
+      'GET /api/members': () => Response.json([{ id: 2, name: 'Giulia', color: '#fff', role: 'member' }]),
+      'GET /api/accounts': () =>
+        Response.json([
+          { id: 5, name: 'Mio', scope: 'personal', archived: false, kind: 'checking', balance: 0, owners: [1] },
+          { id: 6, name: 'Cointestato', scope: 'personal', archived: false, kind: 'checking', balance: 0, owners: [1, 2] },
+        ]),
+    })
+    const user = userEvent.setup()
+    show('/home/wishes/4')
+    await user.click(await screen.findByRole('button', { name: 'Registra la spesa del regalo' }))
+    const shared = await screen.findByRole('checkbox', { name: 'Per la famiglia' })
+    expect(shared).not.toBeChecked()
+    expect(screen.getByText(/resta privata/)).toBeInTheDocument()
+    await user.click(shared)
+    expect(screen.getByText(/addio sorpresa/)).toBeInTheDocument()
+    await user.click(shared)
+    await user.selectOptions(screen.getByLabelText('Con quale conto'), '6')
+    expect(screen.getByText(/anche di Giulia/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Con quale conto'), '5')
+    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST' && c.url === '/api/transactions')?.body).toMatchObject({ accountId: 5, forFamily: false, amount: 40000 }),
+    )
   })
 })

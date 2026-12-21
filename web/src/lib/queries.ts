@@ -296,3 +296,26 @@ export const useWishPlan = () => useQuery({ queryKey: ['wishes', 'plan'], queryF
 
 // un acquisto tocca conti, obiettivi e budget
 export const useRefreshWishes = useRefreshFamily
+
+export type SharedWish = Pick<Wish, 'id' | 'ownerId' | 'name' | 'note' | 'priority' | 'dueDate' | 'status' | 'total' | 'partial' | 'image'> & {
+  parts: (Omit<WishPart, 'purchaseId'> & { bought: boolean })[]
+  // manca del tutto nei propri desideri
+  reservedBy?: { id: number; name: string; color: string } | null
+}
+
+export type WishGroup = { user: { id: number; name: string; color: string }; wishes: SharedWish[] }
+
+export type WishReservation = {
+  id: number
+  wishId: number | null
+  wishName: string
+  closedReason: 'bought' | 'dropped' | 'private' | 'deleted' | null
+  owner: { id: number; name: string; color: string }
+}
+
+export const useFamilyWishes = () =>
+  useQuery({ queryKey: ['wishes', 'family'], queryFn: () => api<WishGroup[]>('/api/wishes/family') })
+export const useFamilyWish = (id: number) =>
+  useQuery({ queryKey: ['wishes', 'family', id], queryFn: () => api<SharedWish>(`/api/wishes/family/${id}`) })
+export const useWishReservations = () =>
+  useQuery({ queryKey: ['wishes', 'reservations'], queryFn: () => api<WishReservation[]>('/api/wishes/reservations') })

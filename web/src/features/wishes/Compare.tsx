@@ -43,7 +43,7 @@ export type OptionActions = {
   onDelete: (option: WishOption) => void
 }
 
-export function Compare({ part, label, actions }: { part: WishPart; label: string; actions?: OptionActions }) {
+export function Compare({ part, label, actions }: { part: Pick<WishPart, 'chosenId' | 'options'> & { purchaseId?: string | null }; label: string; actions?: OptionActions }) {
   const t = useT()
   const f = useFormat()
   const lines = (o: WishOption) =>

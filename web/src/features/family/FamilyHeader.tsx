@@ -9,6 +9,7 @@ export function FamilyHeader({ month, onMonth }: { month?: string; onMonth?: (m:
     { to: '/home', label: t('family.overview') },
     { to: '/home/deadlines', label: t('family.deadlines') },
     { to: '/home/goals', label: t('family.goals') },
+    { to: '/home/wishes', label: t('wish.title') },
     { to: '/home/requests', label: t('family.requests') },
   ]
   return (

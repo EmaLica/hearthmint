@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { wishPriorities, type WishPriority } from '@hearthmint/shared'
+import { wishPriorities, type WishPriority, type WishVisibility } from '@hearthmint/shared'
 import { api } from '../../lib/api.ts'
 import { useT, type Key } from '../../lib/i18n/index.ts'
 import { useRefreshWishes, type Wish, type WishOption, type WishPart } from '../../lib/queries.ts'
 import { Button } from '../../ui/Button.tsx'
-import { Field } from '../../ui/Field.tsx'
+import { Field, Segmented } from '../../ui/Field.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { draftOf, readDraft } from './draft.ts'
@@ -25,6 +25,24 @@ export function PrioritySelect({ value, onChange }: { value: WishPriority; onCha
   )
 }
 
+function VisibilityField({ value, onChange }: { value: WishVisibility; onChange: (v: WishVisibility) => void }) {
+  const t = useT()
+  return (
+    <div className={s.withHint}>
+      <Segmented
+        label={t('wish.visibility')}
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: 'private', label: t('wish.visibility.private') },
+          { value: 'family', label: t('wish.visibility.family') },
+        ]}
+      />
+      {value === 'family' ? <p className={s.sub}>{t('wish.visibilityHint')}</p> : null}
+    </div>
+  )
+}
+
 export function NewWishSheet({
   link = '',
   title = '',
@@ -42,6 +60,7 @@ export function NewWishSheet({
   const [priority, setPriority] = useState<WishPriority>('medium')
   const [dueDate, setDueDate] = useState('')
   const [note, setNote] = useState('')
+  const [visibility, setVisibility] = useState<WishVisibility>('private')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<Wish | null>(null)
@@ -62,7 +81,7 @@ export function NewWishSheet({
     try {
       const { title: name, ...option } = read.input
       let wish = await api<Wish>('/api/wishes', {
-        json: { name, priority, note: note.trim() || null, dueDate: dueDate || null, option },
+        json: { name, priority, visibility, note: note.trim() || null, dueDate: dueDate || null, option },
       })
       let failed = false
       if (draft.image) {
@@ -89,6 +108,7 @@ export function NewWishSheet({
             <Field label={t('wish.due')} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </div>
           <TextArea label={t('wish.note')} value={note} onChange={setNote} />
+          <VisibilityField value={visibility} onChange={setVisibility} />
         </OptionFields>
         {error ? <p className={s.error} role="alert">{error}</p> : null}
         <Button variant="primary" size="lg" block loading={busy}>
@@ -160,6 +180,7 @@ export function EditWishSheet({ wish, onClose }: { wish: Wish; onClose: () => vo
   const refresh = useRefreshWishes()
   const [name, setName] = useState(wish.name)
   const [note, setNote] = useState(wish.note ?? '')
+  const [visibility, setVisibility] = useState(wish.visibility)
   const [priority, setPriority] = useState(wish.priority)
   const [dueDate, setDueDate] = useState(wish.dueDate ?? '')
   const [busy, setBusy] = useState(false)
@@ -172,7 +193,7 @@ export function EditWishSheet({ wish, onClose }: { wish: Wish; onClose: () => vo
     try {
       await api(`/api/wishes/${wish.id}`, {
         method: 'PATCH',
-        json: { name: name.trim(), note: note.trim() || null, priority, dueDate: dueDate || null },
+        json: { name: name.trim(), note: note.trim() || null, priority, dueDate: dueDate || null, visibility },
       })
       await refresh()
       onClose()
@@ -192,6 +213,7 @@ export function EditWishSheet({ wish, onClose }: { wish: Wish; onClose: () => vo
           <Field label={t('wish.due')} type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
         <TextArea label={t('wish.note')} value={note} onChange={setNote} />
+        <VisibilityField value={visibility} onChange={setVisibility} />
         <Button variant="primary" size="lg" block loading={busy}>
           {t('common.save')}
         </Button>

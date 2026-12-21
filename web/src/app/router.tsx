@@ -17,6 +17,7 @@ import { RequestsPage } from '../features/family/Requests.tsx'
 import { PaymentsPage } from '../features/payments/PaymentsPage.tsx'
 import { BudgetPage } from '../features/budget/BudgetPage.tsx'
 import { PersonalGoalsPage } from '../features/goals/PersonalGoals.tsx'
+import { FamilyWishPage, FamilyWishesPage } from '../features/wishes/FamilyWishes.tsx'
 import { WishPage } from '../features/wishes/WishPage.tsx'
 import { WishesPage } from '../features/wishes/WishesPage.tsx'
 import { PlanPage } from '../features/wishes/PlanPage.tsx'
@@ -68,6 +69,8 @@ export function AppRoutes() {
         <Route path="/home" element={<FamilyHome me={me.data} />} />
         <Route path="/home/deadlines" element={<DeadlinesPage />} />
         <Route path="/home/goals" element={<GoalsPage />} />
+        <Route path="/home/wishes" element={<FamilyWishesPage me={me.data} />} />
+        <Route path="/home/wishes/:id" element={<FamilyWishPage me={me.data} />} />
         <Route path="/home/requests" element={<RequestsPage me={me.data} />} />
         {me.data.user.role === 'admin' ? (
           <Route path="/settings/family" element={<FamilyAdmin me={me.data} />} />
