@@ -15,15 +15,19 @@ import {
 import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
+import type { Pusher } from '../push/service.ts'
 import { createGoal, findGoal } from '../goals/queries.ts'
 import { affordability, saveSettings, wishSettings } from './afford.ts'
 import { imageType, MAX_STORED_IMAGE, readImage, saveImage } from './images.ts'
 import { buyWish, findPurchase, undoPurchase } from './purchase.ts'
+import { closeReservation, notifyPartBought, notifyReservation, type CloseReason } from './reservations.ts'
 import {
   addOption,
   addPart,
   findOption,
   findOwnWish,
+  findWish,
+  isShared,
   linkedGoal,
   listPlan,
   listWishes,
@@ -35,7 +39,7 @@ import {
 
 const goalLink = z.object({ goalId: z.number().int().positive().optional() })
 
-export function wishRoutes(db: DB) {
+export function wishRoutes(db: DB, pusher: Pusher) {
   const app = new Hono<AppEnv>()
   app.use(requireUser(db))
 
@@ -105,17 +109,27 @@ export function wishRoutes(db: DB) {
     if (wish.status === 'bought' && w.status !== 'bought' && wishParts(db, wish.id).every((p) => p.purchaseId)) {
       return c.json({ error: 'purchased' }, 409)
     }
-    db.prepare(
-      `UPDATE wishes SET name = ?, note = ?, priority = ?, due_date = ?, visibility = ?, status = ?, updated_at = ?
-       WHERE id = ?`,
-    ).run(w.name, w.note || null, w.priority, w.dueDate, w.visibility, w.status, new Date().toISOString(), wish.id)
+    const reason: CloseReason = w.visibility === 'private' ? 'private' : w.status === 'bought' ? 'bought' : 'dropped'
+    const reservation = tx(db, () => {
+      db.prepare(
+        `UPDATE wishes SET name = ?, note = ?, priority = ?, due_date = ?, visibility = ?, status = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(w.name, w.note || null, w.priority, w.dueDate, w.visibility, w.status, new Date().toISOString(), wish.id)
+      return isShared(w) ? undefined : closeReservation(db, wish, reason)
+    })
+    notifyReservation(db, pusher, reservation)
     return c.json(view(wish.id, me))
   })
 
   app.delete('/:id{[0-9]+}', (c) => {
     const wish = findOwnWish(db, c.get('user').id, Number(c.req.param('id')))
     if (!wish) return c.json({ error: 'not_found' }, 404)
-    db.prepare('DELETE FROM wishes WHERE id = ?').run(wish.id)
+    const reservation = tx(db, () => {
+      const closed = closeReservation(db, wish, 'deleted')
+      db.prepare('DELETE FROM wishes WHERE id = ?').run(wish.id)
+      return closed
+    })
+    notifyReservation(db, pusher, reservation)
     return c.json({ ok: true })
   })
 
@@ -192,8 +206,9 @@ export function wishRoutes(db: DB) {
   })
 
   app.get('/:id{[0-9]+}/options/:optionId{[0-9]+}/image', (c) => {
-    const wish = findOwnWish(db, c.get('user').id, Number(c.req.param('id')))
-    const option = wish && findOption(db, wish.id, Number(c.req.param('optionId')))
+    const wish = findWish(db, Number(c.req.param('id')))
+    const allowed = wish && (wish.userId === c.get('user').id || isShared(wish))
+    const option = allowed && findOption(db, wish.id, Number(c.req.param('optionId')))
     const image = option && readImage(db, option.id)
     if (!image) return c.json({ error: 'not_found' }, 404)
     // no-cache: il browser richiede ogni volta, così un desiderio tornato privato non resta in giro
@@ -279,6 +294,8 @@ export function wishRoutes(db: DB) {
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
     const res = buyWish(db, wish, parsed.data)
     if ('error' in res) return c.json({ error: res.error }, res.status)
+    if (res.closed) notifyReservation(db, pusher, res.reservation)
+    else if (res.created) notifyPartBought(db, pusher, wish)
     return c.json(view(wish.id, me), res.created ? 201 : 200)
   })
 

@@ -141,6 +141,34 @@ export function wishView(db: DB, wish: WishRow) {
   }
 }
 
+// quello che vedono gli altri: niente obiettivo, acquisti o soldi messi da parte
+export function sharedView(db: DB, wish: WishRow) {
+  const { parts, image, partial, remaining } = describe(db, wish)
+  const { id, userId, name, note, priority, dueDate, status } = wish
+  return {
+    id,
+    ownerId: userId,
+    name,
+    note,
+    priority,
+    dueDate,
+    status,
+    total: remaining,
+    partial,
+    image,
+    parts: parts.map(({ purchaseId, ...p }) => ({ ...p, bought: !!purchaseId })),
+  }
+}
+
+export const isShared = (wish: Pick<WishRow, 'visibility' | 'status'>) =>
+  wish.visibility === 'family' && (wish.status === 'active' || wish.status === 'paused')
+
+export function listShared(db: DB) {
+  return db
+    .prepare(`SELECT ${wishColumns} FROM wishes WHERE visibility = 'family' AND status IN ('active', 'paused') ORDER BY id DESC`)
+    .all() as WishRow[]
+}
+
 export function listWishes(db: DB, userId: number) {
   const rows = db.prepare(`SELECT ${wishColumns} FROM wishes WHERE user_id = ? ORDER BY id DESC`).all(userId) as WishRow[]
   return rows.map((w) => wishView(db, w))

@@ -4,6 +4,7 @@ import { tx } from '../db/index.ts'
 import { accountBalance, ownsPersonalAccount } from '../accounts/queries.ts'
 import { withdrawFromGoal } from '../goals/queries.ts'
 import { insertTransaction } from '../transactions/queries.ts'
+import { closeReservation, type Reservation } from './reservations.ts'
 import { linkedGoal, wishParts, type WishRow } from './queries.ts'
 
 type PurchaseRow = {
@@ -23,7 +24,7 @@ const columns = `p.id, p.wish_id AS wishId, p.amount, p.account_id AS accountId,
   p.withdrawal_id AS withdrawalId, p.goal_id AS goalId, p.previous_status AS previousStatus, p.undone_at AS undoneAt`
 
 type Problem = { error: string; status: 404 | 409 }
-type Done = { created: boolean; closed: boolean }
+type Done = { created: boolean; closed: boolean; reservation?: Reservation }
 
 export function buyWish(db: DB, wish: WishRow, input: WishPurchaseInput): Problem | Done {
   const { id, accountId, categoryId, amount, date } = input
@@ -56,7 +57,7 @@ export function buyWish(db: DB, wish: WishRow, input: WishPurchaseInput): Proble
   const goal = linkedGoal(db, wish)
   const closed = parts.length === left.length
   const now = new Date().toISOString()
-  tx(db, () => {
+  const reservation = tx(db, () => {
     const taken = goal ? Math.min(Math.max(0, accountBalance(db, goal.accountId)), amount) : 0
     let withdrawalId: string | null = null
     if (goal && taken > 0) {
@@ -76,9 +77,10 @@ export function buyWish(db: DB, wish: WishRow, input: WishPurchaseInput): Proble
       if (goal && accountBalance(db, goal.accountId) === 0) {
         db.prepare('UPDATE goals SET archived = 1 WHERE id = ?').run(goal.id)
       }
+      return closeReservation(db, wish, 'bought')
     }
   })
-  return { created: true, closed }
+  return { created: true, closed, reservation }
 }
 
 export function findPurchase(db: DB, userId: number, wishId: number, id: string) {

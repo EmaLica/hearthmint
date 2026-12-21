@@ -23,6 +23,7 @@ import { paymentRoutes } from './payments/routes.ts'
 import { budgetRoutes } from './budgets/routes.ts'
 import { wealthRoutes } from './wealth/routes.ts'
 import { sharingRoutes } from './wealth/sharing.ts'
+import { familyWishRoutes } from './wishes/family.ts'
 import { previewRoutes } from './wishes/preview.ts'
 import { wishRoutes } from './wishes/routes.ts'
 import type { Net } from './net/safe-fetch.ts'
@@ -58,7 +59,8 @@ export function createApp({ db, staticDir, net, pusher = createPusher(db, async 
   app.route('/api/wealth', wealthRoutes(db))
   app.route('/api/wealth', sharingRoutes(db))
   app.route('/api/wishes/preview', previewRoutes(db, net))
-  app.route('/api/wishes', wishRoutes(db))
+  app.route('/api/wishes', familyWishRoutes(db))
+  app.route('/api/wishes', wishRoutes(db, pusher))
   app.route('/api/summary', summaryRoutes(db))
   app.route('/api/admin', adminRoutes(db))
   app.route('/api/family', familyRoutes(db))

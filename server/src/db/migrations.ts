@@ -314,6 +314,22 @@ CREATE UNIQUE INDEX wishes_goal ON wishes (goal_id) WHERE goal_id IS NOT NULL;
 CREATE INDEX wish_purchases_wish ON wish_purchases (wish_id);
 `
 
+const wishReservations = `
+CREATE TABLE wish_reservations (
+  id INTEGER PRIMARY KEY,
+  wish_id INTEGER REFERENCES wishes (id) ON DELETE SET NULL,
+  owner_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  wish_name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  closed_at TEXT,
+  closed_reason TEXT CHECK (closed_reason IN ('bought', 'dropped', 'private', 'deleted'))
+);
+
+CREATE UNIQUE INDEX one_open_wish_reservation ON wish_reservations (wish_id) WHERE closed_at IS NULL;
+CREATE INDEX wish_reservations_user ON wish_reservations (user_id);
+`
+
 export const migrations: string[] = [
   init,
   inviteCancel,
@@ -325,4 +341,5 @@ export const migrations: string[] = [
   sharing,
   wishes,
   wishMoney,
+  wishReservations,
 ]
