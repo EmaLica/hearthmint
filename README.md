@@ -2,7 +2,7 @@
 
 A money manager for families that runs on a small computer in your house.
 
-Everyone gets their own private space for expenses, income and savings, and the family gets a shared one. Nothing leaves your home network unless you decide to expose it, and nothing goes to a third party.
+Everyone gets their own private space for expenses, income and savings, and the family gets a shared one. Nothing leaves your home network unless you decide to expose it, and your data never goes to a third party.
 
 I built it for my own family: four people, several bank accounts, no idea where the money was going. My parents save every month but never invest. My brother and I just ask when we need something. Hearthmint is my attempt to fix that without turning anyone into an accountant.
 
@@ -30,6 +30,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Your own payments.** Tuition, a subscription, an insurance: add the amount and the date, choose whether it counts now or when you pay, and let it repeat monthly, quarterly, every six months or yearly.
 - **Budgets.** Set a monthly cap on the categories you care about and see how much is left, with a marker for how far into the month you are.
 - **Personal goals.** Put money aside for a laptop or a trip, see how much to save each month to get there in time, and take it back out if plans change.
+- **Wishes.** Paste a shop link or type a name and a price, compare the alternatives side by side with shipping and duties included, and see how the price moved. Something bought in pieces, like a bike, can be split into parts.
 - **Assets and debts.** Add what doesn't sit in an account, like a flat, an ETF or a mortgage. Update the value when it changes and the net worth chart keeps the history.
 - **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
@@ -66,6 +67,7 @@ A proper self-hosting guide (Raspberry Pi, Orange Pi, any mini PC, Docker) is on
 - Login and recovery attempts are rate limited.
 - On first run, the setup can only be completed with a one-time code printed in the server logs, so nobody else can claim your instance if it's reachable from outside.
 - No accounts with banks, no IBANs, no tracking, no third-party scripts.
+- The link preview for wishes contacts the site in the link, and only when you ask for it. The request leaves from your server, refuses addresses inside your network, and the picture is saved in your database instead of being loaded from the shop.
 - Whoever has root access to the server can read the database file. That's a deliberate tradeoff for now and it's documented, not hidden.
 
 If you find a security issue, please open a private advisory on GitHub instead of a public issue.
