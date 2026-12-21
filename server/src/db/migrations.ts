@@ -226,4 +226,72 @@ const sharing = `
 ALTER TABLE users ADD COLUMN share_mode TEXT NOT NULL DEFAULT 'none' CHECK (share_mode IN ('none', 'total', 'detail'));
 `
 
-export const migrations: string[] = [init, inviteCancel, family, personalPayments, budgets, personalGoals, assets, sharing]
+const wishes = `
+CREATE TABLE wishes (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  note TEXT,
+  priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('high', 'medium', 'low')),
+  due_date TEXT,
+  visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'family')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'bought', 'dropped')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE wish_parts (
+  id INTEGER PRIMARY KEY,
+  wish_id INTEGER NOT NULL REFERENCES wishes (id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  chosen_id INTEGER REFERENCES wish_options (id) ON DELETE SET NULL
+);
+
+CREATE TABLE wish_options (
+  id INTEGER PRIMARY KEY,
+  part_id INTEGER NOT NULL REFERENCES wish_parts (id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  url TEXT,
+  shop TEXT,
+  price INTEGER CHECK (price > 0),
+  shipping INTEGER NOT NULL DEFAULT 0 CHECK (shipping >= 0),
+  duties INTEGER NOT NULL DEFAULT 0 CHECK (duties >= 0),
+  other_costs INTEGER NOT NULL DEFAULT 0 CHECK (other_costs >= 0),
+  original_amount INTEGER,
+  original_currency TEXT,
+  pros TEXT,
+  cons TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE wish_prices (
+  id INTEGER PRIMARY KEY,
+  option_id INTEGER NOT NULL REFERENCES wish_options (id) ON DELETE CASCADE,
+  price INTEGER NOT NULL CHECK (price > 0),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE wish_images (
+  option_id INTEGER PRIMARY KEY REFERENCES wish_options (id) ON DELETE CASCADE,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX wishes_user ON wishes (user_id, status);
+CREATE INDEX wish_parts_wish ON wish_parts (wish_id);
+CREATE INDEX wish_options_part ON wish_options (part_id);
+CREATE INDEX wish_prices_option ON wish_prices (option_id);
+`
+
+export const migrations: string[] = [
+  init,
+  inviteCancel,
+  family,
+  personalPayments,
+  budgets,
+  personalGoals,
+  assets,
+  sharing,
+  wishes,
+]
