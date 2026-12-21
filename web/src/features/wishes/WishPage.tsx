@@ -5,19 +5,23 @@ import type { WishStatus } from '@hearthmint/shared'
 import { api, ApiError } from '../../lib/api.ts'
 import { useFormat } from '../../lib/format.ts'
 import { useT, type Key } from '../../lib/i18n/index.ts'
-import { useRefreshWishes, useWish, type Wish, type WishOption, type WishPart } from '../../lib/queries.ts'
+import { useAccounts, useRefreshWishes, useWish, type Wish, type WishOption, type WishPart } from '../../lib/queries.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { ConfirmSheet } from '../../ui/ConfirmSheet.tsx'
 import { ErrorState } from '../../ui/ErrorState.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { Compare } from './Compare.tsx'
+import { AffordCard, MoneyCard } from './Money.tsx'
+import { BuySheet } from './BuySheet.tsx'
 import { EditWishSheet, OptionSheet, PartSheet } from './sheets.tsx'
 import { Price } from './WishCard.tsx'
 import s from './Wishes.module.css'
 
 type Dialog =
   | { kind: 'edit' }
+  | { kind: 'buy' }
+  | { kind: 'undo'; id: string; amount: number }
   | { kind: 'part'; part?: WishPart }
   | { kind: 'option'; part: WishPart; option?: WishOption }
   | { kind: 'delete'; path: string; name: string; body: Key }
@@ -33,6 +37,7 @@ function Detail({ wish }: { wish: Wish }) {
   const base = `/api/wishes/${wish.id}`
   const close = () => setDialog(null)
   const split = wish.parts.length > 1 || !!wish.parts[0]?.name
+  const allBought = wish.parts.every((p) => p.purchaseId)
   const open = wish.status === 'active' || wish.status === 'paused'
 
   async function run(action: () => Promise<unknown>) {
@@ -91,11 +96,16 @@ function Detail({ wish }: { wish: Wish }) {
         </div>
         {wish.note ? <p className={s.note}>{wish.note}</p> : null}
         <div className={s.actions}>
+          {open ? (
+            <Button size="sm" variant="primary" onClick={() => setDialog({ kind: 'buy' })}>
+              {t('wish.buy')}
+            </Button>
+          ) : null}
           {wish.status === 'active' ? (
             <Button size="sm" disabled={busy} onClick={() => setStatus('paused')}>
               {t('wish.pause')}
             </Button>
-          ) : (
+          ) : allBought ? null : (
             <Button size="sm" disabled={busy} onClick={() => setStatus('active')}>
               {t('wish.resume')}
             </Button>
@@ -112,7 +122,28 @@ function Detail({ wish }: { wish: Wish }) {
           ) : null}
         </div>
         {error ? <p className={s.error} role="alert">{error}</p> : null}
+        {wish.purchases.length ? (
+          <ul className={s.purchases} aria-label={t('wish.purchases')}>
+            {wish.purchases.map((p) => (
+              <li key={p.id}>
+                <span>
+                  {f.day(p.date)} · <span className="num">{f.money(p.amount)}</span>
+                </span>
+                <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'undo', id: p.id, amount: p.amount })}>
+                  {t('wish.undo')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Card>
+
+      {open || wish.goal ? (
+        <div className={s.moneyGrid}>
+          <MoneyCard wish={wish} open={open} />
+          {open ? <AffordCard wish={wish} /> : null}
+        </div>
+      ) : null}
 
       {wish.parts.map((part) => (
         <Card
@@ -126,7 +157,9 @@ function Detail({ wish }: { wish: Wish }) {
                   <Button size="sm" variant="ghost" aria-label={`${t('wish.renamePart')}: ${part.name}`} onClick={() => setDialog({ kind: 'part', part })}>
                     <Pencil size={14} />
                   </Button>
-                  {wish.parts.length > 1 ? (
+                  {part.purchaseId ? (
+                    <span className={s.pill}>{t('wish.partBought')}</span>
+                  ) : wish.parts.length > 1 ? (
                     <Button
                       size="sm"
                       variant="ghost"
@@ -165,6 +198,18 @@ function Detail({ wish }: { wish: Wish }) {
       {dialog?.kind === 'edit' ? <EditWishSheet wish={wish} onClose={close} /> : null}
       {dialog?.kind === 'part' ? <PartSheet wish={wish} part={dialog.part} onClose={close} /> : null}
       {dialog?.kind === 'option' ? <OptionSheet wish={wish} part={dialog.part} option={dialog.option} onClose={close} /> : null}
+      {dialog?.kind === 'buy' ? <BuySheet wish={wish} onClose={close} /> : null}
+      <ConfirmSheet
+        open={dialog?.kind === 'undo'}
+        title={t('wish.undoTitle')}
+        body={dialog?.kind === 'undo' ? t('wish.undoBody', { amount: f.money(dialog.amount) }) : undefined}
+        confirmLabel={t('wish.undo')}
+        busy={busy}
+        onConfirm={() =>
+          dialog?.kind === 'undo' && void run(() => api(`${base}/purchases/${dialog.id}/undo`, { method: 'POST' })).then(close)
+        }
+        onClose={close}
+      />
       <ConfirmSheet
         open={dialog?.kind === 'delete'}
         title={dialog?.kind === 'delete' ? t('wish.deleteTitle', { name: dialog.name }) : ''}
@@ -180,6 +225,7 @@ function Detail({ wish }: { wish: Wish }) {
 
 export function WishPage() {
   const wish = useWish(Number(useParams().id))
+  useAccounts()
   if (wish.error instanceof ApiError && wish.error.status === 404) return <Navigate to="/wishes" replace />
   return (
     <>

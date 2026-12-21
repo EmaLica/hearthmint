@@ -30,6 +30,21 @@ export function Price({ total, partial }: { total: number | null; partial: boole
   )
 }
 
+// quanto manca al traguardo: conta quello già speso e quello messo da parte
+export function progressOf(w: Pick<Wish, 'total' | 'spent' | 'goal'>) {
+  if (!w.total) return 0
+  return Math.min(1, (w.spent + (w.goal?.saved ?? 0)) / w.total)
+}
+
+export function Progress({ value, label }: { value: number; label: string }) {
+  const pct = Math.round(value * 100)
+  return (
+    <span className={s.track} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+      <span className={s.fill} style={{ width: `${pct}%` }} />
+    </span>
+  )
+}
+
 export function WishCard({ wish, to, children }: { wish: WishSummary; to: string; children?: ReactNode }) {
   const t = useT()
   const f = useFormat()

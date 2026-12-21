@@ -435,6 +435,217 @@
   box-shadow: var(--focus);
 }
 
+.toolbarActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.planLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  font-weight: 550;
+}
+
+.planLink:hover {
+  background: var(--bg-hover);
+}
+
+.track {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.moneyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  margin-bottom: var(--space-4);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.stack form,
+.stack .lines {
+  width: 100%;
+}
+
+.notice {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--ember-soft);
+  font-size: var(--text-sm);
+}
+
+.outcome {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.outcome_yes {
+  color: var(--positive);
+}
+
+.outcome_reserve {
+  color: var(--ember);
+}
+
+.outcome_no {
+  color: var(--negative);
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.purchases {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--border);
+}
+
+.purchases li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.checks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checks legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.check .num {
+  margin-left: auto;
+}
+
+.plan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plan li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-3) var(--space-5);
+}
+
+.plan li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-strong);
+}
+
+.plan li:first-child::before {
+  top: 50%;
+}
+
+.plan li:last-child::before {
+  bottom: 50%;
+}
+
+.plan li:only-child::before {
+  display: none;
+}
+
+.plan li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.planMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.planMain a {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.planDate {
+  font-weight: 550;
+  text-align: right;
+}
+
 @media (max-width: 560px) {
   .filters {
     width: 100%;
@@ -442,8 +653,12 @@
     gap: var(--space-2);
   }
 
-  .toolbar > button {
+  .toolbarActions {
     width: 100%;
+  }
+
+  .toolbarActions > * {
+    flex: 1;
   }
 
   .grid {

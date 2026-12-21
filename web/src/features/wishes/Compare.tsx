@@ -103,7 +103,9 @@ export function Compare({ part, label, actions }: { part: WishPart; label: strin
             {o.history ? <History history={o.history} /> : null}
             {actions ? (
               <div className={s.optionActions}>
-                {chosen ? (
+                {part.purchaseId && !chosen ? (
+                  <span />
+                ) : chosen ? (
                   <span className={s.chosen}>
                     <Check size={14} aria-hidden />
                     {t('wish.chosen')}

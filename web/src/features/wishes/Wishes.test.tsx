@@ -7,6 +7,7 @@ import type { Wish, WishOption } from '../../lib/queries.ts'
 import { draftOf, readDraft } from './draft.ts'
 import { fitWithin } from './image.ts'
 import { arrange } from './list.ts'
+import { PlanPage } from './PlanPage.tsx'
 import { WishesPage } from './WishesPage.tsx'
 import { WishPage } from './WishPage.tsx'
 
@@ -22,7 +23,8 @@ const option = (patch: Partial<WishOption> = {}): WishOption => ({
 
 const wish = (patch: Partial<Wish> = {}): Wish => ({
   id: 1, ownerId: 1, name: 'Orologio', note: null, priority: 'medium', dueDate: null, visibility: 'private', status: 'active',
-  createdAt: '2026-12-01', total: 40000, partial: false, image: null, parts: [{ id: 1, name: '', chosenId: 1, options: [option()] }], ...patch,
+  createdAt: '2026-12-01', total: 40000, partial: false, remaining: 40000, spent: 0, missing: 40000, goal: null, purchases: [], image: null,
+  parts: [{ id: 1, name: '', chosenId: 1, purchaseId: null, options: [option()] }], ...patch,
 })
 
 type Call = { url: string; method: string; body?: unknown }
@@ -46,6 +48,7 @@ const show = (path: string) =>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/wishes" element={<WishesPage />} />
+          <Route path="/wishes/plan" element={<PlanPage />} />
           <Route path="/wishes/:id" element={<WishPage />} />
         </Routes>
       </MemoryRouter>
@@ -145,12 +148,80 @@ describe('wish detail', () => {
   it('switches the chosen option', async () => {
     const calls = serve({
       'GET /api/wishes/1': () =>
-        Response.json(wish({ partial: true, parts: [{ id: 7, name: '', chosenId: 1, options: [option(), option({ id: 2, title: 'Forerunner 570' })] }] })),
+        Response.json(wish({ partial: true, parts: [{ id: 7, name: '', chosenId: 1, purchaseId: null, options: [option(), option({ id: 2, title: 'Forerunner 570' })] }] })),
     })
     const user = userEvent.setup()
     show('/wishes/1')
     expect(await screen.findByText('totale parziale')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Scegli questa' }))
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ url: '/api/wishes/1/parts/7', body: { chosenId: 2 } }))
+  })
+})
+
+describe('wish money', () => {
+  const afford = {
+    balance: 100000, pending: 5000, reserve: 60000, available: 35000, missing: 40000, outcome: 'reserve',
+    margin: null, month: null, problem: 'short_history',
+  }
+  const accounts = [{ id: 5, name: 'Conto', scope: 'personal', archived: false, kind: 'checking', balance: 100000, owners: [1] }]
+
+  it('shows the whole calculation and no date without enough history', async () => {
+    serve({ 'GET /api/wishes/1': () => Response.json(wish()), 'GET /api/wishes/1/afford': () => Response.json(afford) })
+    show('/wishes/1')
+    expect(await screen.findByText('Ci stai, ma intacchi la riserva')).toBeInTheDocument()
+    for (const amount of ['1.000,00 €', '-50,00 €', '-600,00 €', '350,00 €']) {
+      expect(screen.getByText((_, el) => el?.tagName === 'DD' && el.textContent?.replace(/\s/g, ' ') === amount)).toBeInTheDocument()
+    }
+    expect(screen.getByText(/niente data stimata/)).toBeInTheDocument()
+  })
+
+  it('shows what the purchase does to the budget before recording it', async () => {
+    const month = new Date().toISOString().slice(0, 7)
+    const calls = serve({
+      'GET /api/wishes/1': () => Response.json(wish({ goal: { id: 3, name: 'Orologio', target: 40000, saved: 10000 }, missing: 30000 })),
+      'GET /api/accounts': () => Response.json(accounts),
+      'GET /api/categories': () => Response.json([{ id: 9, name: 'Shopping', kind: 'expense', archived: 0 }]),
+      [`GET /api/budgets?month=${month}`]: () =>
+        Response.json({ month, otherSpent: 0, items: [{ categoryId: 9, name: 'Shopping', color: '#fff', icon: '', amount: 45000, spent: 10000 }] }),
+    })
+    const user = userEvent.setup()
+    show('/wishes/1')
+    await user.click(await screen.findByRole('button', { name: 'Comprato' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('100,00 € tornano dall’obiettivo')
+    await user.selectOptions(await screen.findByLabelText('Categoria'), '9')
+    expect(await screen.findByText(/lo sfori di 50,00/)).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/purchase'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'Registra acquisto' }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/wishes/1/purchase')?.body).toMatchObject({ amount: 40000, accountId: 5, categoryId: 9, partIds: [1] }),
+    )
+  })
+
+  it('offers to update a goal that no longer matches, without doing it alone', async () => {
+    const calls = serve({
+      'GET /api/wishes/1': () => Response.json(wish({ goal: { id: 3, name: 'Orologio', target: 50000, saved: 0 } })),
+    })
+    const user = userEvent.setup()
+    show('/wishes/1')
+    const update = await screen.findByRole('button', { name: 'Aggiorna l’obiettivo' })
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+    await user.click(update)
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ url: '/api/goals/3', body: { target: 40000 } }))
+  })
+
+  it('reorders the plan', async () => {
+    const item = (id: number, name: string, missing: number | null) => ({ id, name, missing, image: null, partial: false, dueDate: null })
+    const items = [item(1, 'Orologio', 10000), item(2, 'Cuffie', 20000), item(3, 'Boh', null)]
+    const calls = serve({
+      'GET /api/wishes/plan': () => Response.json({ monthly: 10000, items }),
+      'PUT /api/wishes/plan': () => Response.json({ monthly: 10000, items: [items[1], items[0], items[2]] }),
+    })
+    const user = userEvent.setup()
+    show('/wishes/plan')
+    await user.click(await screen.findByRole('button', { name: 'Sposta prima: Cuffie' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ monthly: 10000, order: [2, 1, 3] }))
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Cuffie')
+    expect(screen.getByText(/fuori dal calcolo: Boh/)).toBeInTheDocument()
   })
 })

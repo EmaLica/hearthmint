@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { CalendarRange, Plus } from 'lucide-react'
+import { Link } from 'react-router'
 import { wishPriorities, wishStatuses } from '@hearthmint/shared'
 import { useT, type Key } from '../../lib/i18n/index.ts'
 import { useWishes } from '../../lib/queries.ts'
@@ -9,7 +10,7 @@ import { Select } from '../../ui/Select.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { arrange, type Filters } from './list.ts'
 import { NewWishSheet } from './sheets.tsx'
-import { WishCard } from './WishCard.tsx'
+import { Progress, progressOf, WishCard } from './WishCard.tsx'
 import s from './Wishes.module.css'
 
 export function WishesPage() {
@@ -54,14 +55,24 @@ export function WishesPage() {
         ) : (
           <span />
         )}
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <Plus size={16} />
-          {t('wish.new')}
-        </Button>
+        <div className={s.toolbarActions}>
+          {wishes.data?.length ? (
+            <Link to="/wishes/plan" className={s.planLink}>
+              <CalendarRange size={16} aria-hidden />
+              {t('wish.plan')}
+            </Link>
+          ) : null}
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus size={16} />
+            {t('wish.new')}
+          </Button>
+        </div>
       </div>
       <div className={s.grid}>
         {shown.map((w) => (
-          <WishCard key={w.id} wish={w} to={`/wishes/${w.id}`} />
+          <WishCard key={w.id} wish={w} to={`/wishes/${w.id}`}>
+            {w.goal || w.spent ? <Progress value={progressOf(w)} label={t('wish.money')} /> : null}
+          </WishCard>
         ))}
       </div>
       {wishes.isSuccess && !shown.length ? (
