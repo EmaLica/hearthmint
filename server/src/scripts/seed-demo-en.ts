@@ -44,6 +44,7 @@ const wishes: Record<string, string> = {
   'Portatile nuovo': 'New laptop',
   'Portatile 14 pollici': '14-inch laptop',
   'Orologio da corsa': 'Running watch',
+  Amplificatore: 'Amplifier',
   'Bici da cronometro': 'Time trial bike',
   'Macchina per il caffè': 'Coffee machine',
   Cuffie: 'Headphones',

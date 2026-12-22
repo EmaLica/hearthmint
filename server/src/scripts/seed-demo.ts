@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { addMonths, todayLocal } from '@hearthmint/shared'
+import { addDays, addMonths, todayLocal } from '@hearthmint/shared'
 import { openDb, tx, type DB } from '../db/index.ts'
 import { createUser } from '../users.ts'
 import { addOption, addPart, updateOption, findOption } from '../wishes/queries.ts'
@@ -319,7 +319,7 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
     const watch = addWish(marco, 'Orologio da corsa', 'high', 'active', addMonths(today, 5, 1), 'Per la maratona di primavera')
     const watchPart = addPart(db, watch)
     const cheaper = addOption(db, watchPart, { title: 'Forerunner 265', shop: 'Negozio di sport', price: 44999, pros: 'Leggero, batteria lunga', cons: 'Senza mappe' })
-    updateOption(db, findOption(db, watch, cheaper)!, { price: 38900 })
+    updateOption(db, findOption(db, watch, cheaper)!, { price: 38900, targetPrice: 35000 })
     addOption(db, watchPart, { title: 'Forerunner 570', shop: 'Negozio di sport', price: 54999, shipping: 590, pros: 'Schermo più luminoso', cons: 'Costa molto di più' })
 
     const bike = addWish(marco, 'Bici da cronometro', 'low')
@@ -334,8 +334,11 @@ export async function seedDemo(db: DB, opts: { today?: string } = {}) {
     const computer = addWish(marco, 'Portatile nuovo', 'medium', 'active', addMonths(today, 4, 1))
     addOption(db, addPart(db, computer), { title: 'Portatile 14 pollici', price: 154900 })
     db.prepare('UPDATE wishes SET goal_id = (SELECT id FROM goals WHERE account_id = ?) WHERE id = ?').run(laptop, computer)
-    db.prepare('INSERT INTO wish_settings (user_id, reserve, monthly) VALUES (?, ?, ?)').run(marco, 100000, 30000)
+    db.prepare('INSERT INTO wish_settings (user_id, reserve, monthly, pause_over) VALUES (?, ?, ?, ?)').run(marco, 100000, 30000, 50000)
     addOption(db, addPart(db, addWish(marco, 'Drone', 'low', 'dropped')), { title: 'Drone', price: 79900 })
+    const amp = addWish(marco, 'Amplificatore', 'low', 'paused')
+    addOption(db, addPart(db, amp), { title: 'Amplificatore', price: 64900 })
+    db.prepare('UPDATE wishes SET pause_until = ? WHERE id = ?').run(addDays(today, 9), amp)
     const coffee = addWish(giulia, 'Macchina per il caffè', 'medium')
     addOption(db, addPart(db, coffee), { title: 'Macchina per il caffè', price: 32900 })
     const headphones = addWish(luca, 'Cuffie', 'high')
