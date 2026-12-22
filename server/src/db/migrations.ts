@@ -339,6 +339,39 @@ ALTER TABLE wish_options ADD COLUMN target_price INTEGER CHECK (target_price > 0
 ALTER TABLE wish_settings ADD COLUMN pause_over INTEGER CHECK (pause_over > 0);
 `
 
+const security = `
+ALTER TABLE users ADD COLUMN totp_secret TEXT;
+ALTER TABLE users ADD COLUMN totp_pending TEXT;
+ALTER TABLE users ADD COLUMN totp_step INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE push_subscriptions ADD COLUMN session_id INTEGER REFERENCES sessions (id) ON DELETE CASCADE;
+
+CREATE TABLE backup_codes (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL
+);
+
+CREATE INDEX backup_codes_user ON backup_codes (user_id);
+
+CREATE TABLE password_resets (
+  user_id INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL
+);
+
+CREATE TABLE security_events (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  ip TEXT,
+  user_agent TEXT,
+  to_read INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX security_events_user ON security_events (user_id, id);
+`
+
 export const migrations: string[] = [
   init,
   inviteCancel,
@@ -352,4 +385,5 @@ export const migrations: string[] = [
   wishMoney,
   wishReservations,
   wishExtras,
+  security,
 ]

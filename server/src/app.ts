@@ -26,6 +26,9 @@ import { sharingRoutes } from './wealth/sharing.ts'
 import { familyWishRoutes } from './wishes/family.ts'
 import { previewRoutes } from './wishes/preview.ts'
 import { wishRoutes } from './wishes/routes.ts'
+import { reauth } from './security/reauth.ts'
+import { securityRoutes } from './security/routes.ts'
+import { secondFactor } from './security/second-factor.ts'
 import type { Net } from './net/safe-fetch.ts'
 
 export type AppDeps = {
@@ -36,6 +39,18 @@ export type AppDeps = {
   net?: Net
 }
 
+// Radix inserisce i suoi <style> a mano, per questo lo stile resta 'unsafe-inline'
+const pagePolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
 export function createApp({ db, staticDir, net, pusher = createPusher(db, async () => {}) }: AppDeps) {
   const app = new Hono()
 
@@ -45,10 +60,23 @@ export function createApp({ db, staticDir, net, pusher = createPusher(db, async 
     return c.json({ error: 'internal' }, 500)
   })
 
+  app.use('*', async (c, next) => {
+    await next()
+    c.header('X-Content-Type-Options', 'nosniff')
+    c.header('Referrer-Policy', 'same-origin')
+    c.header('X-Frame-Options', 'DENY')
+    c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    c.header('Content-Security-Policy', c.req.path.startsWith('/api/') ? "default-src 'none'; frame-ancestors 'none'" : pagePolicy)
+  })
+
+  const checkCode = secondFactor(db)
+  const confirm = reauth(db, checkCode)
+
   app.use('/api/*', sameOrigin)
   app.get('/api/health', (c) => c.json({ ok: true }))
   app.route('/api/setup', setupRoutes(db))
-  app.route('/api/auth', authRoutes(db))
+  app.route('/api/auth', authRoutes(db, checkCode))
+  app.route('/api/security', securityRoutes(db, confirm))
   app.route('/api/invites', inviteRoutes(db))
   app.route('/api/members', memberRoutes(db))
   app.route('/api/categories', categoryRoutes(db))
@@ -62,7 +90,7 @@ export function createApp({ db, staticDir, net, pusher = createPusher(db, async 
   app.route('/api/wishes', familyWishRoutes(db))
   app.route('/api/wishes', wishRoutes(db, pusher))
   app.route('/api/summary', summaryRoutes(db))
-  app.route('/api/admin', adminRoutes(db))
+  app.route('/api/admin', adminRoutes(db, confirm, pusher))
   app.route('/api/family', familyRoutes(db))
   app.route('/api/deadlines', deadlineRoutes(db))
   app.route('/api/goals', goalRoutes(db))
@@ -88,12 +116,6 @@ export function createApp({ db, staticDir, net, pusher = createPusher(db, async 
 
   if (staticDir) {
     const index = readFileSync(join(staticDir, 'index.html'), 'utf8')
-    app.use('/*', async (c, next) => {
-      await next()
-      c.header('X-Content-Type-Options', 'nosniff')
-      c.header('Referrer-Policy', 'same-origin')
-      c.header('X-Frame-Options', 'DENY')
-    })
     app.use('/*', serveStatic({ root: staticDir }))
     app.get('*', (c) => c.html(index))
   }

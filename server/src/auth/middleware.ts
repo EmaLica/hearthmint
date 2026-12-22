@@ -3,7 +3,7 @@ import { getCookie } from 'hono/cookie'
 import type { DB } from '../db/index.ts'
 import { COOKIE, getSession, type User } from './sessions.ts'
 
-export type AppEnv = { Variables: { user: User } }
+export type AppEnv = { Variables: { user: User; sessionId: number } }
 
 export function requireUser(db: DB) {
   return createMiddleware<AppEnv>(async (c, next) => {
@@ -11,6 +11,7 @@ export function requireUser(db: DB) {
     const session = token ? getSession(db, token) : null
     if (!session) return c.json({ error: 'unauthorized' }, 401)
     c.set('user', session.user)
+    c.set('sessionId', session.id)
     await next()
   })
 }

@@ -49,13 +49,19 @@ export function pushRoutes(db: DB) {
       | undefined
     if (existing && existing.userId !== me) return c.json({ error: 'taken' }, 409)
     if (existing) {
-      db.prepare('UPDATE push_subscriptions SET p256dh = ?, auth = ? WHERE endpoint = ?').run(keys.p256dh, keys.auth, endpoint)
+      db.prepare('UPDATE push_subscriptions SET p256dh = ?, auth = ?, session_id = ? WHERE endpoint = ?').run(
+        keys.p256dh,
+        keys.auth,
+        c.get('sessionId'),
+        endpoint,
+      )
       return c.json({ ok: true }, 200)
     }
     const { n } = db.prepare('SELECT count(*) AS n FROM push_subscriptions WHERE user_id = ?').get(me) as { n: number }
     if (n >= MAX_PER_USER) return c.json({ error: 'too_many' }, 429)
-    db.prepare('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)').run(
+    db.prepare('INSERT INTO push_subscriptions (user_id, session_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
       me,
+      c.get('sessionId'),
       endpoint,
       keys.p256dh,
       keys.auth,

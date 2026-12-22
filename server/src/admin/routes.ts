@@ -1,6 +1,11 @@
 import { Hono } from 'hono'
 import type { DB } from '../db/index.ts'
 import { requireAdmin, requireUser, type AppEnv } from '../auth/middleware.ts'
+import { z } from 'zod'
+import type { Pusher } from '../push/service.ts'
+import { record } from '../security/events.ts'
+import { proof, type Reauth } from '../security/reauth.ts'
+import { createReset } from '../security/resets.ts'
 import { createInvite } from '../auth/invites.ts'
 
 type InviteRow = {
@@ -21,7 +26,12 @@ function status(i: InviteRow, now: string) {
   return 'pending'
 }
 
-export function adminRoutes(db: DB) {
+const resetPush = {
+  it: { title: 'Link per cambiare la tua password', body: 'Un admin della famiglia ne ha creato uno. Se non lo hai chiesto, annullalo.' },
+  en: { title: 'Link to change your password', body: 'A family admin created one. If you did not ask for it, cancel it.' },
+}
+
+export function adminRoutes(db: DB, confirm: Reauth, pusher: Pusher) {
   const app = new Hono<AppEnv>()
   app.use(requireUser(db), requireAdmin)
 
@@ -36,6 +46,22 @@ export function adminRoutes(db: DB) {
         .all(),
     ),
   )
+
+  app.post('/members/:id{[0-9]+}/reset', async (c) => {
+    const parsed = z.object(proof).safeParse(await c.req.json().catch(() => null))
+    if (!parsed.success) return c.json({ error: 'invalid' }, 400)
+    const member = db.prepare('SELECT id, locale FROM users WHERE id = ?').get(Number(c.req.param('id'))) as
+      | { id: number; locale: 'it' | 'en' }
+      | undefined
+    if (!member) return c.json({ error: 'not_found' }, 404)
+    if (member.id === c.get('user').id) return c.json({ error: 'self' }, 409)
+    const refused = await confirm(c, parsed.data)
+    if (refused) return refused
+    const reset = createReset(db, member.id)
+    record(db, member.id, 'reset_link')
+    void pusher.notifyUser(member.id, { ...(resetPush[member.locale] ?? resetPush.it), url: '/settings/security', tag: 'reset-link' })
+    return c.json(reset, 201)
+  })
 
   app.get('/invites', (c) => {
     const now = new Date().toISOString()

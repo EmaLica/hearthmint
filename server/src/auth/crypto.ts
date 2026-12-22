@@ -52,8 +52,8 @@ export function sha256(value: string): string {
 
 const crockford = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
-export function recoveryCode(): string {
-  const bytes = randomBytes(16)
+export function recoveryCode(length = 16): string {
+  const bytes = randomBytes(length)
   const chars = [...bytes].map((b) => crockford[b % 32]).join('')
   return chars.match(/.{4}/g)!.join('-')
 }

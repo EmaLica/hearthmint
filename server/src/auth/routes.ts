@@ -1,22 +1,24 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import type { DB } from '../db/index.ts'
+import { tx } from '../db/index.ts'
 import { burnTime, hashPassword, hashRecoveryCode, recoveryCode, verifyPassword } from './crypto.ts'
 import { requireUser, type AppEnv } from './middleware.ts'
 import { RateLimiter } from './rate-limit.ts'
 import { endSession, revokeAllSessions, startSession } from './sessions.ts'
 import { getUser, password, username } from '../users.ts'
+import { clientIp, record } from '../security/events.ts'
+import { cancelReset, findReset } from '../security/resets.ts'
+import { codeErrors, turnOff, type CheckCode } from '../security/second-factor.ts'
 
-const loginBody = z.object({ username, password: z.string().min(1).max(200) })
-const recoverBody = z.object({ username, recoveryCode: z.string().min(16).max(40), newPassword: password })
-
-// dietro Funnel il socket è sempre 127.0.0.1, l'indirizzo vero arriva da X-Forwarded-For
-export function clientIp(c: { req: { header: (k: string) => string | undefined } }) {
-  return c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim() || 'local'
-}
+const code = z.string().max(40).optional()
+const loginBody = z.object({ username, password: z.string().min(1).max(200), code })
+const recoverBody = z.object({ username, recoveryCode: z.string().min(16).max(40), newPassword: password, code })
+const resetBody = z.object({ newPassword: password })
 
 export function authRoutes(
   db: DB,
+  checkCode: CheckCode,
   limiter = new RateLimiter(5, 60_000),
   perIp = new RateLimiter(20, 10 * 60_000),
   perUser = new RateLimiter(30, 10 * 60_000),
@@ -41,9 +43,18 @@ export function authRoutes(
       limiter.fail(key)
       perIp.fail(ip)
       perUser.fail(username)
+      if (row) record(db, row.id, 'login_failed', c)
       return c.json({ error: 'invalid_credentials' }, 401)
     }
+    const second = checkCode(row.id, parsed.data.code)
+    if (second !== 'ok' && second !== 'backup') {
+      if (second === 'wrong') record(db, row.id, 'code_failed', c)
+      const [error, status] = codeErrors[second]
+      return c.json({ error }, status)
+    }
     limiter.reset(key)
+    if (second === 'backup') record(db, row.id, 'backup_code_used', c)
+    record(db, row.id, 'login', c)
     startSession(c, db, row.id)
     return c.json({ user: getUser(db, row.id) })
   })
@@ -64,16 +75,51 @@ export function authRoutes(
       perIp.fail(ip)
       return c.json({ error: 'invalid_code' }, 401)
     }
+    // con la verifica attiva il solo foglietto del recupero non basta
+    const second = checkCode(row.id, parsed.data.code)
+    if (second !== 'ok' && second !== 'backup') {
+      if (second === 'wrong') record(db, row.id, 'code_failed', c)
+      const [error, status] = codeErrors[second]
+      return c.json({ error }, status)
+    }
     const next = recoveryCode()
-    db.prepare('UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ?').run(
-      await hashPassword(newPassword),
-      hashRecoveryCode(next),
-      row.id,
-    )
+    const hash = await hashPassword(newPassword)
+    const { changes } = db
+      .prepare('UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ? AND recovery_hash = ?')
+      .run(hash, hashRecoveryCode(next), row.id, row.recovery_hash)
+    if (!changes) return c.json({ error: 'invalid_code' }, 401)
     revokeAllSessions(db, row.id)
+    cancelReset(db, row.id)
     limiter.reset(key)
+    if (second === 'backup') record(db, row.id, 'backup_code_used', c)
+    record(db, row.id, 'recovered', c)
     startSession(c, db, row.id)
     return c.json({ user: getUser(db, row.id), recoveryCode: next })
+  })
+
+  app.get('/reset/:token', (c) => {
+    const user = findReset(db, c.req.param('token'))
+    return user ? c.json({ name: user.name, username: user.username }) : c.json({ error: 'not_found' }, 404)
+  })
+
+  app.post('/reset/:token', async (c) => {
+    const token = c.req.param('token')
+    if (!findReset(db, token)) return c.json({ error: 'not_found' }, 404)
+    const parsed = resetBody.safeParse(await c.req.json().catch(() => null))
+    if (!parsed.success) return c.json({ error: 'invalid' }, 400)
+    const hash = await hashPassword(parsed.data.newPassword)
+    const user = findReset(db, token)
+    if (!user) return c.json({ error: 'not_found' }, 404)
+    const next = recoveryCode()
+    tx(db, () => {
+      db.prepare('UPDATE users SET password_hash = ?, recovery_hash = ? WHERE id = ?').run(hash, hashRecoveryCode(next), user.id)
+      turnOff(db, user.id)
+      revokeAllSessions(db, user.id)
+      cancelReset(db, user.id)
+      record(db, user.id, 'password_reset', c)
+    })
+    startSession(c, db, user.id)
+    return c.json({ user: getUser(db, user.id), recoveryCode: next })
   })
 
   app.post('/logout', requireUser(db), (c) => {

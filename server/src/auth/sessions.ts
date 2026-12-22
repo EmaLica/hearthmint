@@ -36,7 +36,7 @@ export function createSession(db: DB, userId: number, userAgent: string | undefi
   return token
 }
 
-export function getSession(db: DB, token: string, now = new Date()): { user: User } | null {
+export function getSession(db: DB, token: string, now = new Date()): { id: number; user: User } | null {
   const row = db
     .prepare(
       `SELECT s.id AS session_id, s.last_seen_at, ${userColumns}
@@ -53,8 +53,8 @@ export function getSession(db: DB, token: string, now = new Date()): { user: Use
       row.session_id,
     )
   }
-  const { session_id: _s, last_seen_at: _l, ...user } = row
-  return { user }
+  const { session_id: id, last_seen_at: _l, ...user } = row
+  return { id, user }
 }
 
 export function revokeSession(db: DB, token: string) {
