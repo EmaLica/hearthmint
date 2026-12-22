@@ -9,3 +9,4 @@ data-demo/
 !.env.example
 coverage/
 .DS_Store
+backups/
