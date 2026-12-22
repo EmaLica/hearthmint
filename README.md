@@ -31,6 +31,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Budgets.** Set a monthly cap on the categories you care about and see how much is left, with a marker for how far into the month you are.
 - **Personal goals.** Put money aside for a laptop or a trip, see how much to save each month to get there in time, and take it back out if plans change.
 - **Wishes.** Paste a shop link or type a name and a price, compare the alternatives side by side with shipping and duties included, and see how the price moved. Something bought in pieces, like a bike, can be split into parts. Set money aside in a goal, see if you can afford it with the whole calculation in view, plan which wish comes first, and when you buy it the money moves and the expense is recorded in one step. You can undo that too.
+- **Second thoughts.** Pick an amount above which Hearthmint suggests waiting 7, 14 or 30 days, then asks if you still want it. Wishes you let go stay in the list with the total you didn't spend. Set a target price and get a notification when it drops there. On Android you can share a product page straight to the app.
 - **Assets and debts.** Add what doesn't sit in an account, like a flat, an ETF or a mortgage. Update the value when it changes and the net worth chart keeps the history.
 - **Gifts without spoilers.** Share a wish with the family and someone can say “I’ll get it”. The others see who, you don’t: nothing in the app or its API gives it away.
 - **Money requests.** Ask a parent for money for books, they approve from their phone and both ledgers update. Only the two of you see it.
@@ -68,7 +69,7 @@ A proper self-hosting guide (Raspberry Pi, Orange Pi, any mini PC, Docker) is on
 - Login and recovery attempts are rate limited.
 - On first run, the setup can only be completed with a one-time code printed in the server logs, so nobody else can claim your instance if it's reachable from outside.
 - No accounts with banks, no IBANs, no tracking, no third-party scripts.
-- The link preview for wishes contacts the site in the link, and only when you ask for it. The request leaves from your server, refuses addresses inside your network, and the picture is saved in your database instead of being loaded from the shop.
+- The link preview for wishes contacts the site in the link only when you ask for it, or once a day if you turn on the price check for that wish. The request leaves from your server, refuses addresses inside your network, and the picture is saved in your database instead of being loaded from the shop.
 - Whoever has root access to the server can read the database file. That's a deliberate tradeoff for now and it's documented, not hidden.
 
 If you find a security issue, please open a private advisory on GitHub instead of a public issue.
