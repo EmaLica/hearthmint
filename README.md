@@ -38,7 +38,7 @@ I built it for my own family: four people, several bank accounts, no idea where 
 - **Any family size.** One person, two, five: the setup asks who else lives with you and gives you an invite link for each of them.
 - **Italian and English.**
 
-Coming next: recurring transactions and budgets, a savings section that shows what idle money loses to inflation and what a simple monthly ETF plan would have done, and a market watchlist with news from free public sources.
+Coming next: a savings section that shows what idle money loses to inflation and what a simple monthly ETF plan would have done, and a market watchlist with news from free public sources.
 
 ## Running it locally
 
@@ -64,15 +64,33 @@ A proper self-hosting guide (Raspberry Pi, Orange Pi, any mini PC, Docker) is on
 
 ## Privacy and security
 
-- Your data lives in one SQLite file on your machine. Back it up by copying it.
+- Your data lives in one SQLite file on your machine. Back it up with `node server/dist/backup.js`, which keeps the last 14 daily copies (see below).
 - Passwords are hashed with scrypt. Sessions are server-side and revocable, with `HttpOnly` / `SameSite=Strict` cookies.
 - Login and recovery attempts are rate limited.
+- Two-step verification with any authenticator app is optional for each person, with backup codes for a lost phone. It covers password recovery too.
+- Everyone has a Security page with their signed-in devices, which can be signed out one by one, and a log of their own sign-ins and changes. Nobody else sees it, admins included.
+- An admin can create a one-day link for someone who is locked out. They choose the password themselves, and they get a notice they can use to cancel the link. The only admin locked out can run `node server/dist/reset-link.js <username>` on the server.
+- Pages come with a strict content security policy: only scripts from your own server run.
 - On first run, the setup can only be completed with a one-time code printed in the server logs, so nobody else can claim your instance if it's reachable from outside.
 - No accounts with banks, no IBANs, no tracking, no third-party scripts.
 - The link preview for wishes contacts the site in the link only when you ask for it, or once a day if you turn on the price check for that wish. The request leaves from your server, refuses addresses inside your network, and the picture is saved in your database instead of being loaded from the shop.
-- Whoever has root access to the server can read the database file. That's a deliberate tradeoff for now and it's documented, not hidden.
+- Whoever has root access to the server can read the database file, two-step secrets included. That's a deliberate tradeoff for now and it's documented, not hidden.
 
 If you find a security issue, please open a private advisory on GitHub instead of a public issue.
+
+### Backups
+
+After `npm run build`, run this once a day from cron or a systemd timer:
+
+```sh
+HM_DATA_DIR=./data HM_BACKUP_DIR=./backups HM_BACKUP_PASSPHRASE_FILE=./passphrase node server/dist/backup.js
+```
+
+Without a passphrase the copies are plain SQLite files. With one they are encrypted with AES-256-GCM, so you can keep them on a disk or a cloud you don't fully trust. Keep the passphrase somewhere other than the server: without it the backups can't be opened. To get one back:
+
+```sh
+HM_BACKUP_PASSPHRASE_FILE=./passphrase node server/dist/backup.js restore backups/hearthmint-2026-01-31.db.enc restored.db
+```
 
 ## Stack
 
