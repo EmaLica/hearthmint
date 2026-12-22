@@ -123,16 +123,18 @@ export const useSharedWealth = () => useQuery({ queryKey: ['wealth', 'family'], 
 
 export const usePayments = () => useQuery({ queryKey: ['payments'], queryFn: () => api<PersonalPayment[]>('/api/payments') })
 
+export type PaidItem = { id: string; name: string; amount: number; date: string }
+export const usePaidHistory = () =>
+  useQuery({ queryKey: ['payments', 'history'], queryFn: () => api<PaidItem[]>('/api/payments/history') })
+
 export function useInvalidateMoney() {
   const qc = useQueryClient()
   return () =>
-    Promise.all(['accounts', 'summary', 'transactions', 'budgets', 'wealth', 'wishes'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    Promise.all(['accounts', 'summary', 'transactions', 'budgets', 'wealth', 'wishes', 'payments'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
 }
 
 export function useRefreshPayments() {
-  const qc = useQueryClient()
-  const money = useInvalidateMoney()
-  return () => Promise.all([qc.invalidateQueries({ queryKey: ['payments'] }), money()])
+  return useInvalidateMoney()
 }
 
 export function useCreateAccount() {

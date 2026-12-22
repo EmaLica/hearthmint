@@ -14,6 +14,7 @@ import { MoneyField } from '../../ui/MoneyField.tsx'
 import { Select } from '../../ui/Select.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
+import { AlreadyThere } from '../payments/AlreadyThere.tsx'
 import { SharingCard } from './SharingCard.tsx'
 import s from './Wealth.module.css'
 
@@ -30,7 +31,7 @@ const icons = {
 
 const cents = (n: number) => (n / 100).toFixed(2).replace('.', ',')
 
-function AssetSheet({ asset, onClose }: { asset: Asset | 'new'; onClose: () => void }) {
+export function AssetSheet({ asset, onClose }: { asset: Asset | 'new'; onClose: () => void }) {
   const t = useT()
   const f = useFormat()
   const refresh = useInvalidateMoney()
@@ -86,6 +87,7 @@ function AssetSheet({ asset, onClose }: { asset: Asset | 'new'; onClose: () => v
       <Sheet open onOpenChange={(open) => !open && onClose()} title={isNew ? t('wealth.new') : asset.name}>
         <form className={s.form} onSubmit={save} noValidate>
           <Field label={t('wealth.name')} placeholder={t('wealth.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} autoFocus={isNew} />
+          {isNew && isDebtKind(kind) ? <AlreadyThere name={name} /> : null}
           <Select label={t('wealth.kind')} value={kind} onChange={(e) => setKind(e.target.value as AssetKind)}>
             <optgroup label={t('wealth.assets')}>
               {assetKinds.filter((k) => !isDebtKind(k)).map((k) => (

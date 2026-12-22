@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { useFormat } from '../../lib/format.ts'
 import { useT } from '../../lib/i18n/index.ts'
-import { useBudgets, useGoals, usePayments, useWishes } from '../../lib/queries.ts'
+import { useBudgets, useGoals, usePayments, useWealth, useWishes } from '../../lib/queries.ts'
 import { Card } from '../../ui/Card.tsx'
 import { levelOf } from '../budget/level.ts'
 import { nearest } from '../wishes/list.ts'
@@ -61,10 +61,11 @@ export function PaymentsWidget() {
     .filter((p) => p.status === 'pending')
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
     .slice(0, 3)
-  if (!next.length) return null
+  const debts = (useWealth().data?.assets ?? []).filter((a) => a.debt)
+  if (!next.length && !debts.length) return null
 
   return (
-    <Card title={t('dashboard.upcoming')} action={<More to="/payments" />} className={s.widget}>
+    <Card title={t('payment.toPay')} action={<More to="/payments" />} className={s.widget}>
       <ul className={s.mini}>
         {next.map((p) => {
           const days = daysToDue(p.dueDate)
@@ -80,6 +81,15 @@ export function PaymentsWidget() {
             </li>
           )
         })}
+        {debts.length ? (
+          <li>
+            <span className={s.miniMain}>
+              <strong>{t('wealth.debts')}</strong>
+              <span>{debts.slice(0, 3).map((d) => d.name).join(', ')}{debts.length > 3 ? '…' : ''}</span>
+            </span>
+            <span className="num">{f.money(debts.reduce((sum, d) => sum + d.value, 0))}</span>
+          </li>
+        ) : null}
       </ul>
     </Card>
   )
