@@ -14,7 +14,7 @@ import { ErrorState } from '../../ui/ErrorState.tsx'
 import { PersonalHeader } from '../PersonalHeader.tsx'
 import { TransactionRow } from '../transactions/TransactionRow.tsx'
 import { NewAccountSheet } from '../accounts/NewAccountSheet.tsx'
-import { BudgetWidget, GoalsWidget, PaymentsWidget } from './Widgets.tsx'
+import { BudgetWidget, GoalsWidget, PaymentsWidget, WishWidget } from './Widgets.tsx'
 import tx from '../transactions/Transactions.module.css'
 import s from './Dashboard.module.css'
 
@@ -157,6 +157,7 @@ export function Dashboard({ me }: { me: Me }) {
         <BudgetWidget month={month} />
         <PaymentsWidget />
         <GoalsWidget />
+        <WishWidget />
 
         <Card title={t('dashboard.cashflow')} className={s.flow}>
           <PairBars

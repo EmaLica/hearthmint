@@ -36,7 +36,9 @@ export function AppRoutes() {
 
   const enter = async () => {
     await refresh()
-    navigate('/', { replace: true })
+    // un link condiviso da un'altra app deve sopravvivere al login
+    const { pathname, search } = window.location
+    navigate(pathname === '/wishes' ? pathname + search : '/', { replace: true })
   }
 
   if (setup.isLoading || me.isLoading) return <Splash />

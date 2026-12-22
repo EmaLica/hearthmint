@@ -700,6 +700,19 @@
   border-top: 1px solid var(--border);
 }
 
+.pauseLine {
+  margin-top: var(--space-5);
+}
+
+.notSpent {
+  margin-bottom: var(--space-4);
+  color: var(--text-muted);
+}
+
+.notSpent strong {
+  color: var(--text);
+}
+
 @media (max-width: 560px) {
   .filters {
     width: 100%;

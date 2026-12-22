@@ -7,7 +7,7 @@ import type { Wish, WishOption } from '../../lib/queries.ts'
 import { FamilyWishPage } from './FamilyWishes.tsx'
 import { draftOf, readDraft } from './draft.ts'
 import { fitWithin } from './image.ts'
-import { arrange } from './list.ts'
+import { arrange, nearest, sharedLink } from './list.ts'
 import { PlanPage } from './PlanPage.tsx'
 import { WishesPage } from './WishesPage.tsx'
 import { WishPage } from './WishPage.tsx'
@@ -24,6 +24,7 @@ const option = (patch: Partial<WishOption> = {}): WishOption => ({
 
 const wish = (patch: Partial<Wish> = {}): Wish => ({
   id: 1, ownerId: 1, name: 'Orologio', note: null, priority: 'medium', dueDate: null, visibility: 'private', status: 'active',
+  pauseUntil: null, autoCheck: false, checkStopped: false,
   createdAt: '2026-12-01', total: 40000, partial: false, remaining: 40000, spent: 0, missing: 40000, goal: null, purchases: [], image: null,
   parts: [{ id: 1, name: '', chosenId: 1, purchaseId: null, options: [option()] }], ...patch,
 })
@@ -263,5 +264,57 @@ describe('gifts', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.method === 'POST' && c.url === '/api/transactions')?.body).toMatchObject({ accountId: 5, forFamily: false, amount: 40000 }),
     )
+  })
+})
+
+describe('second thoughts', () => {
+  it('reads what Android shares, wherever the link ends up', () => {
+    const read = (q: string) => sharedLink(new URLSearchParams(q))
+    expect(read('')).toBeNull()
+    expect(read('title=Orologio&url=https://shop.test/1')).toEqual({ link: 'https://shop.test/1', title: 'Orologio' })
+    expect(read('text=Guarda qui https://shop.test/2')).toEqual({ link: 'https://shop.test/2', title: 'Guarda qui' })
+    expect(read('text=javascript:alert(1)')?.link).toBe('')
+  })
+
+  it('opens a shared link without contacting the shop', async () => {
+    const calls = serve({})
+    show('/wishes?title=Orologio&text=https%3A%2F%2Fshop.test%2F1')
+    expect(await screen.findByLabelText('Link')).toHaveValue('https://shop.test/1')
+    expect(calls.some((c) => c.url.includes('preview'))).toBe(false)
+  })
+
+  it('proposes a pause above the threshold', async () => {
+    const calls = serve({
+      'GET /api/wishes/settings': () => Response.json({ reserve: 0, monthly: 0, pauseOver: 30000 }),
+      'POST /api/wishes': () => Response.json(wish({ id: 9 }), { status: 201 }),
+      'PATCH /api/wishes/9': () => Response.json(wish({ id: 9 })),
+    })
+    const user = userEvent.setup()
+    show('/wishes')
+    await screen.findByText(/pausa sopra/)
+    await user.click(screen.getByRole('button', { name: 'Nuovo desiderio' }))
+    await user.type(screen.getByLabelText('Nome'), 'Orologio')
+    await user.click(screen.getByRole('button', { name: 'Salva' }))
+    await user.click(await screen.findByRole('button', { name: '14 giorni' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({ status: 'paused', pauseUntil: expect.any(String) }))
+  })
+
+  it('asks if it is still wanted once the pause is over', async () => {
+    const calls = serve({ 'GET /api/wishes/1': () => Response.json(wish({ status: 'paused', pauseUntil: '2026-01-01' })) })
+    show('/wishes/1')
+    await userEvent.click(await screen.findByRole('button', { name: 'No, lascio perdere' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ status: 'dropped' }))
+  })
+
+  it('picks the wish closest to done', () => {
+    const goal = (saved: number) => ({ id: 1, name: 'x', target: 40000, saved })
+    const list = [
+      wish({ id: 1, missing: 100, status: 'paused' }),
+      wish({ id: 2, missing: 40000 }),
+      wish({ id: 3, missing: 10000, goal: goal(30000) }),
+      wish({ id: 4, missing: null, total: null }),
+    ]
+    expect(nearest(list)?.id).toBe(3)
+    expect(nearest([])).toBeUndefined()
   })
 })

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Pencil, Trash2 } from 'lucide-react'
+import { Check, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { formatMoney, isWebLink } from '@hearthmint/shared'
 import { useFormat } from '../../lib/format.ts'
 import { useT } from '../../lib/i18n/index.ts'
@@ -40,6 +40,7 @@ function History({ history }: { history: NonNullable<WishOption['history']> }) {
 export type OptionActions = {
   onChoose: (option: WishOption) => void
   onEdit: (option: WishOption) => void
+  onRefresh: (option: WishOption) => void
   onDelete: (option: WishOption) => void
 }
 
@@ -83,6 +84,7 @@ export function Compare({ part, label, actions }: { part: Pick<WishPart, 'chosen
               <dt className={s.sum}>{t('wish.total')}</dt>
               <dd className={`num ${s.sum}`}>{o.total ? f.money(o.total) : t('wish.noPrice')}</dd>
             </dl>
+            {o.targetPrice ? <span className={s.sub}>{t('wish.targetAt', { amount: f.money(o.targetPrice) })}</span> : null}
             {o.originalAmount ? (
               <span className={s.sub}>
                 {t('wish.original')}: {o.originalCurrency ? formatMoney(o.originalAmount, o.originalCurrency, t.locale) : f.money(o.originalAmount)}
@@ -116,6 +118,11 @@ export function Compare({ part, label, actions }: { part: Pick<WishPart, 'chosen
                   </Button>
                 )}
                 <span className={s.icons}>
+                  {o.url && isWebLink(o.url) && !part.purchaseId ? (
+                    <Button size="sm" variant="ghost" aria-label={`${t('wish.refreshPrice')}: ${o.title}`} onClick={() => actions.onRefresh(o)}>
+                      <RefreshCw size={14} />
+                    </Button>
+                  ) : null}
                   <Button size="sm" variant="ghost" aria-label={`${t('wish.editOption')}: ${o.title}`} onClick={() => actions.onEdit(o)}>
                     <Pencil size={14} />
                   </Button>

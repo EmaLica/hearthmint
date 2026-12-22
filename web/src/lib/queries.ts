@@ -229,6 +229,8 @@ export type WishOption = {
   url: string | null
   shop: string | null
   price: number | null
+  // solo nei propri desideri
+  targetPrice?: number | null
   shipping: number
   duties: number
   otherCosts: number
@@ -252,6 +254,9 @@ export type Wish = {
   dueDate: string | null
   visibility: WishVisibility
   status: WishStatus
+  pauseUntil: string | null
+  autoCheck: boolean
+  checkStopped: boolean
   createdAt: string
   total: number | null
   partial: boolean
@@ -287,6 +292,8 @@ export type LinkPreview = {
 }
 
 export const useWishes = () => useQuery({ queryKey: ['wishes'], queryFn: () => api<Wish[]>('/api/wishes') })
+export const useWishSettings = () =>
+  useQuery({ queryKey: ['wishes', 'settings'], queryFn: () => api<{ reserve: number; pauseOver: number | null }>('/api/wishes/settings') })
 export const useWish = (id: number) =>
   useQuery({ queryKey: ['wishes', id], queryFn: () => api<Wish>(`/api/wishes/${id}`) })
 

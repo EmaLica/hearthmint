@@ -119,7 +119,19 @@ export function NewWishSheet({
   )
 }
 
-export function OptionSheet({ wish, part, option, onClose }: { wish: Wish; part: WishPart; option?: WishOption; onClose: () => void }) {
+export function OptionSheet({
+  wish,
+  part,
+  option,
+  readNow,
+  onClose,
+}: {
+  wish: Wish
+  part: WishPart
+  option?: WishOption
+  readNow?: boolean
+  onClose: () => void
+}) {
   const t = useT()
   const refresh = useRefreshWishes()
   const [draft, setDraft] = useState(() => draftOf(option))
@@ -163,9 +175,9 @@ export function OptionSheet({ wish, part, option, onClose }: { wish: Wish; part:
   }
 
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t(option ? 'wish.editOption' : 'wish.addOption')}>
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t(readNow ? 'wish.refreshPrice' : option ? 'wish.editOption' : 'wish.addOption')}>
       <form className={s.form} onSubmit={submit} noValidate>
-        <OptionFields draft={draft} setDraft={setDraft} titleLabel={t('wish.optionName')} currentImage={option?.image} />
+        <OptionFields draft={draft} setDraft={setDraft} titleLabel={t('wish.optionName')} currentImage={option?.image} readNow={readNow} />
         {error ? <p className={s.error} role="alert">{error}</p> : null}
         <Button variant="primary" size="lg" block loading={busy}>
           {t('common.save')}

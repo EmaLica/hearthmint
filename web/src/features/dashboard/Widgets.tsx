@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
 import { useFormat } from '../../lib/format.ts'
 import { useT } from '../../lib/i18n/index.ts'
-import { useBudgets, useGoals, usePayments } from '../../lib/queries.ts'
+import { useBudgets, useGoals, usePayments, useWishes } from '../../lib/queries.ts'
 import { Card } from '../../ui/Card.tsx'
 import { levelOf } from '../budget/level.ts'
+import { nearest } from '../wishes/list.ts'
+import { progressOf } from '../wishes/WishCard.tsx'
 import { daysToDue } from '../payments/due.ts'
 import s from './Dashboard.module.css'
 
@@ -106,6 +108,25 @@ export function GoalsWidget() {
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+export function WishWidget() {
+  const t = useT()
+  const f = useFormat()
+  const wish = nearest(useWishes().data ?? [])
+  if (!wish) return null
+
+  return (
+    <Card title={t('wish.nearest')} action={<More to="/wishes" />} className={s.widget}>
+      <div className={s.catHead}>
+        <Link to={`/wishes/${wish.id}`}>{wish.name}</Link>
+        <span className="num">{wish.missing ? t('wish.toGo', { amount: f.money(wish.missing) }) : t('wish.ready')}</span>
+      </div>
+      <div className={s.track}>
+        <div className={`${s.fill} ${s.level_ok}`} style={{ width: `${progressOf(wish) * 100}%` }} />
+      </div>
     </Card>
   )
 }

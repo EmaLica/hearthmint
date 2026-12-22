@@ -17,6 +17,7 @@ export default defineConfig({
         background_color: '#0b0c0f',
         display: 'standalone',
         start_url: '/',
+        share_target: { action: '/wishes', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

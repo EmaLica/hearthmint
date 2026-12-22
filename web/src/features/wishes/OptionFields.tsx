@@ -80,12 +80,14 @@ export function OptionFields({
   setDraft,
   titleLabel,
   currentImage = null,
+  readNow = false,
   children,
 }: {
   draft: OptionDraft
   setDraft: Dispatch<SetStateAction<OptionDraft>>
   titleLabel: string
   currentImage?: string | null
+  readNow?: boolean
   children?: ReactNode
 }) {
   const t = useT()
@@ -139,6 +141,10 @@ export function OptionFields({
     }
   }
 
+  useEffect(() => {
+    if (readNow) void read(draft.url)
+  }, [])
+
   function onPaste(e: ClipboardEvent<HTMLInputElement>) {
     const pasted = e.clipboardData.getData('text').trim()
     if (!isWebLink(pasted)) return
@@ -167,6 +173,7 @@ export function OptionFields({
         <summary>{t('wish.details')}</summary>
         <div className={s.moreBody}>
           {children}
+          <MoneyField label={t('wish.target')} hint={t('wish.targetHint')} {...text('targetPrice')} />
           <Field label={t('wish.shop')} maxLength={80} {...text('shop')} />
           <div className={s.three}>
             <MoneyField label={t('wish.shipping')} {...text('shipping')} />

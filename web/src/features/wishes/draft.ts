@@ -7,6 +7,7 @@ export type OptionDraft = {
   url: string
   shop: string
   price: string
+  targetPrice: string
   shipping: string
   duties: string
   otherCosts: string
@@ -26,6 +27,7 @@ export function draftOf(o?: WishOption): OptionDraft {
     url: o?.url ?? '',
     shop: o?.shop ?? '',
     price: cents(o?.price ?? null),
+    targetPrice: cents(o?.targetPrice ?? null),
     shipping: cents(o?.shipping ?? null),
     duties: cents(o?.duties ?? null),
     otherCosts: cents(o?.otherCosts ?? null),
@@ -40,9 +42,11 @@ export function readDraft(d: OptionDraft, locale: Locale) {
   const url = d.url.trim()
   if (url && !isWebLink(url)) return { error: 'wish.badLink' as Key }
   const price = d.price.trim() ? parseAmount(d.price, locale) : null
+  const targetPrice = d.targetPrice.trim() ? parseAmount(d.targetPrice, locale) : null
   const originalAmount = d.originalAmount.trim() ? parseAmount(d.originalAmount, locale) : null
   const extras = [d.shipping, d.duties, d.otherCosts].map((v) => (v.trim() ? parseBalance(v, locale) : 0))
-  if ((d.price.trim() && !price) || (d.originalAmount.trim() && !originalAmount) || extras.some((v) => v === null || v < 0)) {
+  const unread = [[d.price, price], [d.targetPrice, targetPrice], [d.originalAmount, originalAmount]].some(([raw, n]) => (raw as string).trim() && !n)
+  if (unread || extras.some((v) => v === null || v < 0)) {
     return { error: 'errors.amount' as Key }
   }
   const currency = d.originalCurrency.trim().toUpperCase()
@@ -53,6 +57,7 @@ export function readDraft(d: OptionDraft, locale: Locale) {
       url: url || null,
       shop: d.shop.trim() || null,
       price,
+      targetPrice,
       shipping: extras[0]!,
       duties: extras[1]!,
       otherCosts: extras[2]!,
