@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { addMonths, isoDate, todayLocal } from '@hearthmint/shared'
+import { addDays, addMonths, isoDate, todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
@@ -85,12 +85,12 @@ function listPayments(db: DB, userId: number) {
   ).all(userId) as Payment[]
 }
 
-function accountAllowed(db: DB, userId: number, accountId: number) {
+export function accountAllowed(db: DB, userId: number, accountId: number) {
   if (!canAccessAccount(db, userId, accountId)) return false
   return !!db.prepare("SELECT 1 FROM accounts WHERE id = ? AND scope = 'personal'").get(accountId)
 }
 
-function categoryAllowed(db: DB, userId: number, categoryId: number | null | undefined) {
+export function categoryAllowed(db: DB, userId: number, categoryId: number | null | undefined) {
   if (!categoryId) return true
   return !!db.prepare("SELECT 1 FROM categories WHERE id = ? AND user_id = ? AND kind = 'expense'")
     .get(categoryId, userId)
@@ -103,11 +103,31 @@ function validateRefs(db: DB, userId: number, data: z.infer<typeof input>) {
   return null
 }
 
+// scadenze e debiti pagati negli ultimi due mesi
+function listPaid(db: DB, userId: number) {
+  return db.prepare(
+    `SELECT t.id, p.name, t.amount, t.date, t.created_at AS createdAt
+     FROM personal_payment_occurrences o
+     JOIN personal_payments p ON p.id = o.payment_id
+     JOIN transactions t ON t.id = o.transaction_id
+     WHERE p.user_id = :userId AND o.status = 'paid' AND t.date >= :since
+     UNION ALL
+     SELECT t.id, a.name, t.amount, t.date, t.created_at
+     FROM debt_payments d
+     JOIN assets a ON a.id = d.asset_id
+     JOIN transactions t ON t.id = d.transaction_id
+     WHERE a.user_id = :userId AND t.date >= :since
+     ORDER BY 4 DESC, 5 DESC LIMIT 30`,
+  ).all({ userId, since: addDays(todayLocal(), -60) })
+}
+
 export function paymentRoutes(db: DB) {
   const app = new Hono<AppEnv>()
   app.use(requireUser(db))
 
   app.get('/', (c) => c.json(listPayments(db, c.get('user').id)))
+
+  app.get('/history', (c) => c.json(listPaid(db, c.get('user').id)))
 
   app.post('/', async (c) => {
     const me = c.get('user').id

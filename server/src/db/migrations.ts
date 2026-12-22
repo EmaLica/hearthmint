@@ -372,6 +372,28 @@ CREATE TABLE security_events (
 CREATE INDEX security_events_user ON security_events (user_id, id);
 `
 
+// un debito saldato arriva a zero, che la vecchia tabella rifiutava
+const debtPayments = `
+CREATE TABLE asset_values_new (
+  asset_id INTEGER NOT NULL REFERENCES assets (id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  value INTEGER NOT NULL CHECK (value >= 0),
+  PRIMARY KEY (asset_id, date)
+);
+INSERT INTO asset_values_new (asset_id, date, value) SELECT asset_id, date, value FROM asset_values;
+DROP TABLE asset_values;
+ALTER TABLE asset_values_new RENAME TO asset_values;
+
+CREATE TABLE debt_payments (
+  transaction_id TEXT PRIMARY KEY REFERENCES transactions (id) ON DELETE CASCADE,
+  asset_id INTEGER NOT NULL REFERENCES assets (id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  value_date TEXT NOT NULL
+);
+
+CREATE INDEX debt_payments_asset ON debt_payments (asset_id);
+`
+
 export const migrations: string[] = [
   init,
   inviteCancel,
@@ -386,4 +408,5 @@ export const migrations: string[] = [
   wishReservations,
   wishExtras,
   security,
+  debtPayments,
 ]

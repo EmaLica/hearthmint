@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { transactionInput, type TransactionInput } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
+import { tx } from '../db/index.ts'
 import { requireUser, type AppEnv } from '../auth/middleware.ts'
 import type { User } from '../auth/sessions.ts'
 import { canAccessAccount } from '../accounts/queries.ts'
@@ -158,7 +159,14 @@ export function transactionRoutes(db: DB) {
   app.delete('/:id', (c) => {
     const current = editable(db, c.get('user'), c.req.param('id'))
     if (!current) return c.json({ error: 'not_found' }, 404)
-    db.prepare('DELETE FROM transactions WHERE id = ?').run(current.id)
+    tx(db, () => {
+      // se saldava un debito, la cifra torna da pagare
+      db.prepare(
+        `UPDATE asset_values SET value = value + d.amount FROM debt_payments d
+         WHERE d.transaction_id = ? AND asset_values.asset_id = d.asset_id AND asset_values.date >= d.value_date`,
+      ).run(current.id)
+      db.prepare('DELETE FROM transactions WHERE id = ?').run(current.id)
+    })
     return c.json({ ok: true })
   })
 

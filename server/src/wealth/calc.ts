@@ -64,7 +64,7 @@ export function wealthOverview(db: DB, userId: number) {
     .filter((a) => a.scope === 'personal' && !a.archived)
     .map(({ id, name, kind, balance }) => ({ id, name, kind, balance }))
   const goals = listGoals(db, userId, 'personal').reduce((sum, g) => sum + g.saved, 0)
-  const assets = listAssets(db, userId)
+  const assets = listAssets(db, userId).filter((a) => !a.debt || a.value > 0)
   const accountsTotal = accounts.reduce((sum, a) => sum + a.balance, 0)
   const assetsTotal = assets.reduce((sum, a) => sum + (a.debt ? -a.value : a.value), 0)
   return {
