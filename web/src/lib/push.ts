@@ -25,6 +25,13 @@ export async function enablePush() {
   return true
 }
 
+// lega la notifica alla sessione di adesso: chiudendo la sessione da un altro dispositivo spariscono insieme
+export async function resumePush() {
+  const sub = await currentSubscription()
+  if (sub) await api('/api/push/subscribe', { json: sub.toJSON() })
+  return !!sub
+}
+
 export async function disablePush() {
   const sub = await currentSubscription()
   if (!sub) return

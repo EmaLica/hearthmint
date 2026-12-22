@@ -4,6 +4,7 @@ import { useT } from '../../lib/i18n/index.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
 import { RecoveryCode } from '../onboarding/Onboarding.tsx'
+import { CodeField } from '../security/CodeField.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
 import s from './forms.module.css'
 
@@ -12,6 +13,8 @@ export function Recover({ onDone }: { onDone: (u: User) => void }) {
   const [username, setUsername] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
+  const [second, setSecond] = useState('')
+  const [askSecond, setAskSecond] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ user: User; recoveryCode: string } | null>(null)
@@ -23,10 +26,14 @@ export function Recover({ onDone }: { onDone: (u: User) => void }) {
     setError(null)
     try {
       setResult(
-        await api('/api/auth/recover', { json: { username, recoveryCode: code, newPassword: password } }),
+        await api('/api/auth/recover', {
+          json: { username, recoveryCode: code, newPassword: password, ...(askSecond ? { code: second } : {}) },
+        }),
       )
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 429 ? t('login.tooMany') : t('recover.invalid'))
+      const reason = err instanceof ApiError ? err.code : ''
+      if (reason === 'code_required') return setAskSecond(true)
+      setError(t(reason === 'too_many_attempts' ? 'login.tooMany' : reason === 'wrong_code' ? 'security.wrongCode' : 'recover.invalid'))
     } finally {
       setBusy(false)
     }
@@ -70,8 +77,9 @@ export function Recover({ onDone }: { onDone: (u: User) => void }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
-          error={error}
+          error={askSecond ? null : error}
         />
+        {askSecond ? <CodeField value={second} onChange={setSecond} error={error} autoFocus /> : null}
         <Button variant="primary" size="lg" block loading={busy}>
           {t('recover.submit')}
         </Button>

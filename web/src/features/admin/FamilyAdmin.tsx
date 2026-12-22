@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, RotateCcw, UserPlus, X } from 'lucide-react'
+import { KeyRound, Link2, RotateCcw, UserPlus, X } from 'lucide-react'
 import { api, type Me } from '../../lib/api.ts'
 import { useT, type Key } from '../../lib/i18n/index.ts'
 import { Card } from '../../ui/Card.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Field } from '../../ui/Field.tsx'
+import { useRelative } from '../../lib/relative.ts'
+import { ProofSheet } from '../security/ProofSheet.tsx'
 import { CopyButton } from '../onboarding/Onboarding.tsx'
 import s from './FamilyAdmin.module.css'
 
@@ -19,19 +21,6 @@ type Invite = {
   username: string | null
 }
 
-function useRelative() {
-  const t = useT()
-  const rtf = new Intl.RelativeTimeFormat(t.locale === 'it' ? 'it-IT' : 'en-GB', { numeric: 'auto' })
-  return (iso: string) => {
-    const diff = (Date.parse(iso) - Date.now()) / 1000
-    const abs = Math.abs(diff)
-    if (abs < 60) return rtf.format(Math.round(diff), 'second')
-    if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute')
-    if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour')
-    return rtf.format(Math.round(diff / 86400), 'day')
-  }
-}
-
 export function FamilyAdmin({ me }: { me: Me }) {
   const t = useT()
   const rel = useRelative()
@@ -41,6 +30,8 @@ export function FamilyAdmin({ me }: { me: Me }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [link, setLink] = useState<{ name: string; url: string } | null>(null)
+  const [resetting, setResetting] = useState<Member | null>(null)
+  const [resetUrl, setResetUrl] = useState<{ name: string; url: string } | null>(null)
   const [showOld, setShowOld] = useState(false)
 
   const reload = () => qc.invalidateQueries({ queryKey: ['admin'] })
@@ -97,9 +88,23 @@ export function FamilyAdmin({ me }: { me: Me }) {
               <span className={s.meta}>
                 {m.lastSeenAt ? t('admin.lastSeen', { when: rel(m.lastSeenAt) }) : t('admin.never')}
               </span>
+              {m.id !== me.user.id ? (
+                <Button size="sm" variant="ghost" aria-label={`${t('admin.reset')}: ${m.name}`} title={t('admin.reset')} onClick={() => setResetting(m)}>
+                  <KeyRound size={14} />
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>
+        {resetUrl ? (
+          <div className={s.link}>
+            <p>{t('admin.resetReady', { name: resetUrl.name })}</p>
+            <div className={s.linkRow}>
+              <code>{resetUrl.url}</code>
+              <CopyButton text={resetUrl.url} />
+            </div>
+          </div>
+        ) : null}
       </Card>
 
       <Card title={t('admin.invites')}>
@@ -160,6 +165,18 @@ export function FamilyAdmin({ me }: { me: Me }) {
           {t('admin.showOld')}
         </label>
       </Card>
+      {resetting ? (
+        <ProofSheet
+          title={t('admin.resetTitle', { name: resetting.name })}
+          body={t('admin.resetBody', { name: resetting.name })}
+          submitLabel={t('admin.create')}
+          onSubmit={async (proof) => {
+            const { url } = await api<{ url: string }>(`/api/admin/members/${resetting.id}/reset`, { json: proof })
+            setResetUrl({ name: resetting.name, url: location.origin + url })
+          }}
+          onClose={() => setResetting(null)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -21,6 +21,8 @@ import { FamilyWishPage, FamilyWishesPage } from '../features/wishes/FamilyWishe
 import { WishPage } from '../features/wishes/WishPage.tsx'
 import { WishesPage } from '../features/wishes/WishesPage.tsx'
 import { PlanPage } from '../features/wishes/PlanPage.tsx'
+import { Reset } from '../features/auth/Reset.tsx'
+import { SecurityPage } from '../features/security/SecurityPage.tsx'
 import { WealthPage } from '../features/wealth/WealthPage.tsx'
 
 function Splash() {
@@ -49,6 +51,7 @@ export function AppRoutes() {
     return (
       <Routes>
         <Route path="/invite/:token" element={<Invite onDone={enter} />} />
+        <Route path="/reset/:token" element={<Reset onDone={enter} />} />
         <Route path="/recover" element={<Recover onDone={enter} />} />
         <Route path="*" element={<Login onDone={enter} />} />
       </Routes>
@@ -74,6 +77,7 @@ export function AppRoutes() {
         <Route path="/home/wishes" element={<FamilyWishesPage me={me.data} />} />
         <Route path="/home/wishes/:id" element={<FamilyWishPage me={me.data} />} />
         <Route path="/home/requests" element={<RequestsPage me={me.data} />} />
+        <Route path="/settings/security" element={<SecurityPage />} />
         {me.data.user.role === 'admin' ? (
           <Route path="/settings/family" element={<FamilyAdmin me={me.data} />} />
         ) : null}

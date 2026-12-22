@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { Bell, BellOff, CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, Sun, Languages, Wallet } from 'lucide-react'
+import { Bell, BellOff, CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, ShieldCheck, Sun, Languages, Wallet } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
@@ -9,7 +9,8 @@ import { useSessionActions } from './session.ts'
 import { ConfirmSheet } from '../ui/ConfirmSheet.tsx'
 import { QuickAdd } from '../features/quick-add/QuickAdd.tsx'
 import { useBackgroundSync } from '../features/quick-add/sync.ts'
-import { currentSubscription, disablePush, enablePush, pushSupported } from '../lib/push.ts'
+import { currentSubscription, disablePush, enablePush, pushSupported, resumePush } from '../lib/push.ts'
+import { SecurityNotice } from '../features/security/Notice.tsx'
 import s from './Shell.module.css'
 
 function useTheme() {
@@ -45,6 +46,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
 
   useEffect(() => {
     currentSubscription().then((s) => setPushOn(!!s)).catch(() => {})
+    resumePush().catch(() => {})
   }, [])
 
   async function togglePush() {
@@ -146,6 +148,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                     {t('admin.title')}
                   </Menu.Item>
                 ) : null}
+                <Menu.Item className={s.item} onSelect={() => navigate('/settings/security')}>
+                  <ShieldCheck size={15} />
+                  {t('security.title')}
+                </Menu.Item>
                 <Menu.Item className={s.item} onSelect={togglePush}>
                   {pushOn ? <BellOff size={15} /> : <Bell size={15} />}
                   {pushOn ? t('push.off') : t('push.on')}
@@ -170,7 +176,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       </header>
 
-      <main className={s.main}>{children}</main>
+      <main className={s.main}>
+        <SecurityNotice />
+        {children}
+      </main>
 
       <button type="button" className={s.fab} aria-label={t('quick.title')} onClick={() => setAdding(true)}>
         <Plus size={24} strokeWidth={2.2} />

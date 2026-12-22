@@ -1,4 +1,4 @@
-const neverCache = ['/api/auth/', '/api/setup', '/api/invites']
+const neverCache = ['/api/auth/', '/api/setup', '/api/invites', '/api/security', '/api/admin']
 
 // immagini e desideri degli altri non restano sul telefono: possono tornare privati
 const sharedWishes = /^\/api\/wishes\/(family|reservations|.*\/image$)/

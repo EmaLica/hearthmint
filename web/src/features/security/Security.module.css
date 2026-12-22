@@ -1,0 +1,126 @@
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page h1 {
+  font-size: var(--text-2xl);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.error {
+  font-size: var(--text-sm);
+  color: var(--negative);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.codeField {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.codeField > div {
+  width: 100%;
+}
+
+.qr {
+  align-self: center;
+  width: min(220px, 70vw);
+  border-radius: var(--radius-md);
+}
+
+.appLink {
+  align-self: center;
+  font-size: var(--text-sm);
+  color: var(--accent);
+}
+
+.secret {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.secret code {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.codes {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  text-align: center;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  background: var(--bg-inset);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.list li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list time {
+  flex: none;
+}
+
+.worrying {
+  color: var(--ember);
+}
+
+.notice {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--ember);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
