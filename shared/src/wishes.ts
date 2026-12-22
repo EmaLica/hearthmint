@@ -29,6 +29,7 @@ export const wishOptionInput = z.object({
   url: z.string().trim().max(2000).refine(isWebLink, 'invalid link').nullable().optional(),
   shop: text(80).optional(),
   price: price.nullable().optional(),
+  targetPrice: price.nullable().optional(),
   shipping: extra.optional(),
   duties: extra.optional(),
   otherCosts: extra.optional(),
@@ -47,7 +48,9 @@ const wishFields = {
 }
 
 export const wishInput = z.object({ ...wishFields, option: wishOptionInput.partial({ title: true }).optional() })
-export const wishPatch = z.object({ ...wishFields, status: z.enum(wishStatuses) }).partial()
+export const wishPatch = z
+  .object({ ...wishFields, status: z.enum(wishStatuses), pauseUntil: isoDate.nullable(), autoCheck: z.boolean() })
+  .partial()
 export const wishPartInput = z.object({ name: z.string().trim().min(1).max(80) })
 export const wishPartPatch = z.object({ name: z.string().trim().max(80), chosenId: z.number().int().positive().nullable() }).partial()
 
@@ -55,7 +58,7 @@ export type WishInput = z.infer<typeof wishInput>
 export type WishPatch = z.infer<typeof wishPatch>
 export type WishOptionInput = z.infer<typeof wishOptionInput>
 
-export const wishSettingsInput = z.object({ reserve: extra })
+export const wishSettingsInput = z.object({ reserve: extra, pauseOver: price.nullable() }).partial()
 export const wishPlanInput = z.object({ monthly: extra, order: z.array(z.number().int().positive()).max(500) })
 export const wishPurchaseInput = z.object({
   id: z.uuid(),

@@ -14,6 +14,9 @@ export type WishRow = {
   status: WishStatus
   createdAt: string
   goalId: number | null
+  pauseUntil: string | null
+  autoCheck: number
+  checkErrors: number
 }
 
 export type PartRow = { id: number; name: string; chosenId: number | null; purchaseId: string | null }
@@ -25,6 +28,7 @@ export type OptionRow = {
   url: string | null
   shop: string | null
   price: number | null
+  targetPrice: number | null
   shipping: number
   duties: number
   otherCosts: number
@@ -36,9 +40,10 @@ export type OptionRow = {
 }
 
 const wishColumns = `id, user_id AS userId, name, note, priority, due_date AS dueDate, visibility, status,
-  created_at AS createdAt, goal_id AS goalId`
+  created_at AS createdAt, goal_id AS goalId,
+  pause_until AS pauseUntil, auto_check AS autoCheck, check_errors AS checkErrors`
 
-const optionColumns = `o.id, o.part_id AS partId, o.title, o.url, o.shop, o.price, o.shipping, o.duties,
+const optionColumns = `o.id, o.part_id AS partId, o.title, o.url, o.shop, o.price, o.target_price AS targetPrice, o.shipping, o.duties,
   o.other_costs AS otherCosts, o.original_amount AS originalAmount, o.original_currency AS originalCurrency,
   o.pros, o.cons, (SELECT updated_at FROM wish_images WHERE option_id = o.id) AS imageAt`
 
@@ -119,15 +124,20 @@ function describe(db: DB, wish: WishRow) {
   return { parts, image, partial, remaining: remaining as number | null }
 }
 
+// dopo tre tentativi andati male di fila il controllo del prezzo si spegne
+export const MAX_CHECK_ERRORS = 3
+
 export function wishView(db: DB, wish: WishRow) {
   const { parts, image, partial, remaining } = describe(db, wish)
   const purchases = wishPurchases(db, wish.id)
   const spent = purchases.reduce((sum, p) => sum + p.amount, 0)
   const goal = linkedGoal(db, wish)
   const saved = goal ? Math.max(0, accountBalance(db, goal.accountId)) : 0
-  const { userId, goalId: _, ...rest } = wish
+  const { userId, goalId: _, checkErrors, ...rest } = wish
   return {
     ...rest,
+    autoCheck: !!wish.autoCheck,
+    checkStopped: !wish.autoCheck && checkErrors >= MAX_CHECK_ERRORS,
     ownerId: userId,
     total: remaining === null && !purchases.length ? null : (remaining ?? 0) + spent,
     partial,
@@ -141,7 +151,7 @@ export function wishView(db: DB, wish: WishRow) {
   }
 }
 
-// quello che vedono gli altri: niente obiettivo, acquisti o soldi messi da parte
+// quello che vedono gli altri: niente obiettivo, acquisti, soldi messi da parte o prezzo atteso
 export function sharedView(db: DB, wish: WishRow) {
   const { parts, image, partial, remaining } = describe(db, wish)
   const { id, userId, name, note, priority, dueDate, status } = wish
@@ -156,7 +166,11 @@ export function sharedView(db: DB, wish: WishRow) {
     total: remaining,
     partial,
     image,
-    parts: parts.map(({ purchaseId, ...p }) => ({ ...p, bought: !!purchaseId })),
+    parts: parts.map(({ purchaseId, options, ...p }) => ({
+      ...p,
+      options: options.map(({ targetPrice: _, ...o }) => o),
+      bought: !!purchaseId,
+    })),
   }
 }
 
@@ -202,9 +216,9 @@ export function addOption(db: DB, partId: number, o: WishOptionInput) {
   const id = Number(
     db
       .prepare(
-        `INSERT INTO wish_options (part_id, title, url, shop, price, shipping, duties, other_costs,
+        `INSERT INTO wish_options (part_id, title, url, shop, price, target_price, shipping, duties, other_costs,
            original_amount, original_currency, pros, cons, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         partId,
@@ -212,6 +226,7 @@ export function addOption(db: DB, partId: number, o: WishOptionInput) {
         o.url ?? null,
         o.shop || null,
         o.price ?? null,
+        o.targetPrice ?? null,
         o.shipping ?? 0,
         o.duties ?? 0,
         o.otherCosts ?? 0,
@@ -227,16 +242,18 @@ export function addOption(db: DB, partId: number, o: WishOptionInput) {
   return id
 }
 
+// dice se con questo aggiornamento il prezzo è sceso alla cifra voluta
 export function updateOption(db: DB, current: OptionRow, patch: Partial<WishOptionInput>) {
   const o = { ...current, ...patch }
   db.prepare(
-    `UPDATE wish_options SET title = ?, url = ?, shop = ?, price = ?, shipping = ?, duties = ?, other_costs = ?,
+    `UPDATE wish_options SET title = ?, url = ?, shop = ?, price = ?, target_price = ?, shipping = ?, duties = ?, other_costs = ?,
        original_amount = ?, original_currency = ?, pros = ?, cons = ? WHERE id = ?`,
   ).run(
     o.title,
     o.url || null,
     o.shop || null,
     o.price,
+    o.targetPrice,
     o.shipping,
     o.duties,
     o.otherCosts,
@@ -246,7 +263,9 @@ export function updateOption(db: DB, current: OptionRow, patch: Partial<WishOpti
     o.cons || null,
     current.id,
   )
-  if (o.price && o.price !== current.price) recordPrice(db, current.id, o.price)
+  if (!o.price || o.price === current.price) return false
+  recordPrice(db, current.id, o.price)
+  return !!o.targetPrice && o.price <= o.targetPrice && (!current.price || current.price > o.targetPrice)
 }
 
 export function touchWish(db: DB, id: number) {

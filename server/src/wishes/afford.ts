@@ -2,19 +2,19 @@ import { addDays, lastMonths, monthAfter } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { listAccounts, myAccountsSql } from '../accounts/queries.ts'
 
-export type Settings = { reserve: number; monthly: number }
+export type Settings = { reserve: number; monthly: number; pauseOver: number | null }
 
 export function wishSettings(db: DB, userId: number): Settings {
-  const row = db.prepare('SELECT reserve, monthly FROM wish_settings WHERE user_id = ?').get(userId) as Settings | undefined
-  return row ? { ...row } : { reserve: 0, monthly: 0 }
+  const row = db.prepare('SELECT reserve, monthly, pause_over AS pauseOver FROM wish_settings WHERE user_id = ?').get(userId) as Settings | undefined
+  return row ? { ...row } : { reserve: 0, monthly: 0, pauseOver: null }
 }
 
 export function saveSettings(db: DB, userId: number, patch: Partial<Settings>) {
   const s = { ...wishSettings(db, userId), ...patch }
   db.prepare(
-    `INSERT INTO wish_settings (user_id, reserve, monthly) VALUES (?, ?, ?)
-     ON CONFLICT (user_id) DO UPDATE SET reserve = excluded.reserve, monthly = excluded.monthly`,
-  ).run(userId, s.reserve, s.monthly)
+    `INSERT INTO wish_settings (user_id, reserve, monthly, pause_over) VALUES (?, ?, ?, ?)
+     ON CONFLICT (user_id) DO UPDATE SET reserve = excluded.reserve, monthly = excluded.monthly, pause_over = excluded.pause_over`,
+  ).run(userId, s.reserve, s.monthly, s.pauseOver)
   return s
 }
 

@@ -330,6 +330,15 @@ CREATE UNIQUE INDEX one_open_wish_reservation ON wish_reservations (wish_id) WHE
 CREATE INDEX wish_reservations_user ON wish_reservations (user_id);
 `
 
+const wishExtras = `
+ALTER TABLE wishes ADD COLUMN pause_until TEXT;
+ALTER TABLE wishes ADD COLUMN auto_check INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wishes ADD COLUMN check_errors INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE wishes ADD COLUMN checked_on TEXT;
+ALTER TABLE wish_options ADD COLUMN target_price INTEGER CHECK (target_price > 0);
+ALTER TABLE wish_settings ADD COLUMN pause_over INTEGER CHECK (pause_over > 0);
+`
+
 export const migrations: string[] = [
   init,
   inviteCancel,
@@ -342,4 +351,5 @@ export const migrations: string[] = [
   wishes,
   wishMoney,
   wishReservations,
+  wishExtras,
 ]

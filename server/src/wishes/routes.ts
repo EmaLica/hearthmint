@@ -20,6 +20,7 @@ import { createGoal, findGoal } from '../goals/queries.ts'
 import { affordability, saveSettings, wishSettings } from './afford.ts'
 import { imageType, MAX_STORED_IMAGE, readImage, saveImage } from './images.ts'
 import { buyWish, findPurchase, undoPurchase } from './purchase.ts'
+import { notifyPrice } from './reminders.ts'
 import { closeReservation, notifyPartBought, notifyReservation, type CloseReason } from './reservations.ts'
 import {
   addOption,
@@ -88,6 +89,8 @@ export function wishRoutes(db: DB, pusher: Pusher) {
     return c.json({ monthly, items: listPlan(db, me) })
   })
 
+  app.get('/settings', (c) => c.json(wishSettings(db, c.get('user').id)))
+
   app.put('/settings', async (c) => {
     const parsed = wishSettingsInput.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
@@ -105,16 +108,33 @@ export function wishRoutes(db: DB, pusher: Pusher) {
     if (!wish) return c.json({ error: 'not_found' }, 404)
     const parsed = wishPatch.safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
-    const w = { ...wish, ...parsed.data }
+    const { autoCheck = !!wish.autoCheck, pauseUntil: until, ...fields } = parsed.data
+    const w = { ...wish, ...fields }
+    // una pausa nuova parte senza scadenza, una già in corso tiene la sua
+    const kept = wish.status === 'paused' ? wish.pauseUntil : null
+    const pauseUntil = w.status === 'paused' ? (until === undefined ? kept : until) : null
+    const checkErrors = autoCheck && !wish.autoCheck ? 0 : wish.checkErrors
     if (wish.status === 'bought' && w.status !== 'bought' && wishParts(db, wish.id).every((p) => p.purchaseId)) {
       return c.json({ error: 'purchased' }, 409)
     }
     const reason: CloseReason = w.visibility === 'private' ? 'private' : w.status === 'bought' ? 'bought' : 'dropped'
     const reservation = tx(db, () => {
       db.prepare(
-        `UPDATE wishes SET name = ?, note = ?, priority = ?, due_date = ?, visibility = ?, status = ?, updated_at = ?
-         WHERE id = ?`,
-      ).run(w.name, w.note || null, w.priority, w.dueDate, w.visibility, w.status, new Date().toISOString(), wish.id)
+        `UPDATE wishes SET name = ?, note = ?, priority = ?, due_date = ?, visibility = ?, status = ?,
+           pause_until = ?, auto_check = ?, check_errors = ?, updated_at = ? WHERE id = ?`,
+      ).run(
+        w.name,
+        w.note || null,
+        w.priority,
+        w.dueDate,
+        w.visibility,
+        w.status,
+        pauseUntil,
+        autoCheck ? 1 : 0,
+        checkErrors,
+        new Date().toISOString(),
+        wish.id,
+      )
       return isShared(w) ? undefined : closeReservation(db, wish, reason)
     })
     notifyReservation(db, pusher, reservation)
@@ -190,7 +210,8 @@ export function wishRoutes(db: DB, pusher: Pusher) {
     if (!wish || !option) return c.json({ error: 'not_found' }, 404)
     const parsed = wishOptionInput.partial().safeParse(await c.req.json().catch(() => null))
     if (!parsed.success) return c.json({ error: 'invalid', issues: parsed.error.issues }, 400)
-    tx(db, () => updateOption(db, option, parsed.data))
+    const reached = tx(db, () => updateOption(db, option, parsed.data))
+    if (reached) notifyPrice(db, pusher, wish, option.id)
     touchWish(db, wish.id)
     return c.json(view(wish.id, me))
   })

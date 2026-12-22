@@ -2,6 +2,8 @@ import { todayLocal } from '@hearthmint/shared'
 import type { DB } from '../db/index.ts'
 import { listDeadlines } from '../deadlines/routes.ts'
 import type { Pusher } from './service.ts'
+import type { Net } from '../net/safe-fetch.ts'
+import { runPauseReminders, runPriceChecks } from '../wishes/reminders.ts'
 
 function daysBetween(a: string, b: string) {
   const [ay, am, ad] = a.split('-').map(Number) as [number, number, number]
@@ -52,10 +54,14 @@ export async function runPersonalPaymentReminders(db: DB, pusher: Pusher, today 
   }
 }
 
-export function startReminders(db: DB, pusher: Pusher) {
+// quello che può aspettare non sveglia nessuno
+const awake = (hour = new Date().getHours()) => hour >= 8 && hour < 21
+
+export function startReminders(db: DB, pusher: Pusher, net?: Net) {
   const run = () => Promise.all([
     runDeadlineReminders(db, pusher),
     runPersonalPaymentReminders(db, pusher),
+    ...(awake() ? [runPauseReminders(db, pusher), runPriceChecks(db, pusher, net)] : []),
   ]).catch((err) => console.error('reminders', err))
   setTimeout(run, 10_000)
   return setInterval(run, 60 * 60 * 1000)
