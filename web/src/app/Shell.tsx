@@ -1,10 +1,11 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { Bell, BellOff, CloudOff, Home, Users, LineChart, LogOut, Moon, Plus, ShieldCheck, Sun, Languages, Wallet } from 'lucide-react'
+import { Bell, BellOff, CloudOff, Users, LogOut, Moon, Plus, ShieldCheck, Sun, Languages } from 'lucide-react'
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Mark } from '../features/auth/AuthLayout.tsx'
 import { LocaleContext, useT } from '../lib/i18n/index.ts'
 import type { Me } from '../lib/api.ts'
+import { MobileNav } from './MobileNav.tsx'
 import { useSessionActions } from './session.ts'
 import { ConfirmSheet } from '../ui/ConfirmSheet.tsx'
 import { QuickAdd } from '../features/quick-add/QuickAdd.tsx'
@@ -82,9 +83,9 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   }, [toast])
 
   const tabs = [
-    { to: '/home', label: t('nav.home'), icon: Home, soon: false },
-    { to: '/', label: t('nav.personal'), icon: Wallet, soon: false },
-    { to: '/invest', label: t('nav.invest'), icon: LineChart, soon: true },
+    { to: '/home', label: t('nav.home'), soon: false },
+    { to: '/', label: t('nav.personal'), soon: false },
+    { to: '/invest', label: t('nav.invest'), soon: true },
   ]
 
   return (
@@ -209,17 +210,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
         </div>
       ) : null}
 
-      <nav className={s.bottom} aria-label={t('nav.sections')}>
-        {tabs.filter((tab) => !tab.soon).map((tab) => {
-          const Icon = tab.icon
-          return (
-            <NavLink key={tab.to} to={tab.to} className={section === tab.to ? `${s.bottomTab} ${s.active}` : s.bottomTab}>
-              <Icon size={20} strokeWidth={1.75} />
-              <span>{tab.label}</span>
-            </NavLink>
-          )
-        })}
-      </nav>
+      <MobileNav />
     </div>
   )
 }

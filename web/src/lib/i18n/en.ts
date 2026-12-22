@@ -16,6 +16,7 @@ export const en: Dict = {
   'nav.home': 'Home',
   'nav.overview': 'Overview',
   'nav.personal': 'Personal',
+  'nav.more': 'More',
   'nav.invest': 'Investing',
   'nav.logout': 'Log out',
   'admin.title': 'Family',

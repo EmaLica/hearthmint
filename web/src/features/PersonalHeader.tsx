@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useLocation } from 'react-router'
 import { todayLocal, lastMonths } from '@hearthmint/shared'
+import { isCurrent, personalSections } from '../app/sections.ts'
 import { useFormat } from '../lib/format.ts'
 import { useT } from '../lib/i18n/index.ts'
 import { TabNav } from './TabNav.tsx'
@@ -36,19 +38,15 @@ export function MonthPicker({ month, onChange }: { month: string; onChange: (m: 
 
 export function PersonalHeader({ month, onMonth }: { month?: string; onMonth?: (m: string) => void }) {
   const t = useT()
-  const links = [
-    { to: '/', label: t('nav.overview') },
-    { to: '/accounts', label: t('accounts.title') },
-    { to: '/transactions', label: t('tx.title') },
-    { to: '/payments', label: t('payment.title') },
-    { to: '/budget', label: t('budget.title') },
-    { to: '/goals', label: t('family.goals') },
-    { to: '/wishes', label: t('wish.title') },
-    { to: '/wealth', label: t('dashboard.netWorth') },
-  ]
+  const { pathname } = useLocation()
+  const links = personalSections.map(({ to, label }) => ({ to, label: t(label) }))
+  const here = links.find((l) => isCurrent(l.to, pathname))
   return (
     <div className={s.header}>
-      <TabNav links={links} label={t('nav.sections')} />
+      <div className={s.wide}>
+        <TabNav links={links} label={t('nav.sections')} />
+      </div>
+      <h1 className={s.here}>{here?.label}</h1>
       {month && onMonth ? <MonthPicker month={month} onChange={onMonth} /> : null}
     </div>
   )

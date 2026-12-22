@@ -165,6 +165,35 @@
   display: none;
 }
 
+.more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.more a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.more li:last-child a {
+  border-bottom: 0;
+}
+
+.more svg {
+  color: var(--text-muted);
+}
+
+.more a[aria-current='page'],
+.more a[aria-current='page'] svg {
+  color: var(--accent);
+}
+
 @media (max-width: 720px) {
   .topInner {
     grid-template-columns: 1fr auto;
@@ -186,8 +215,8 @@
     right: 0;
     bottom: 0;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    padding: 6px var(--space-2) calc(6px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(5, 1fr);
+    padding: 6px var(--space-1) calc(6px + env(safe-area-inset-bottom));
     background: var(--glass-strong);
     backdrop-filter: blur(20px) saturate(150%);
     -webkit-backdrop-filter: blur(20px) saturate(150%);
@@ -199,8 +228,12 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
+    min-width: 0;
     min-height: 48px;
     justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
     font-size: 11px;
     font-weight: 500;
     color: var(--text-faint);
@@ -212,10 +245,6 @@
 
   .bottomTab.active svg {
     color: var(--accent);
-  }
-
-  .bottomTab[aria-disabled] {
-    opacity: 0.5;
   }
 }
 

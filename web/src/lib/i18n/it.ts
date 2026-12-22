@@ -15,6 +15,7 @@ export const it = {
   'nav.home': 'Casa',
   'nav.overview': 'Panoramica',
   'nav.personal': 'Personale',
+  'nav.more': 'Altro',
   'nav.invest': 'Investimenti',
   'nav.logout': 'Esci',
   'admin.title': 'Famiglia',
